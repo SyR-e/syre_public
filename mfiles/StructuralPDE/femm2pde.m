@@ -28,6 +28,21 @@ if ~isfield(geo,'custom')
 end
 
 flag_xfemm = geo.XFEMMsimulation;
+tmp = getCurrentWorker;
+if isempty(tmp)
+    tmp=48016;
+else
+    tmp = tmp.ProcessId;
+end
+
+tmpPort = tmp;
+% tmpPort = 0;
+
+if strcmp(geo.FEMMversion,'5.0')
+    debugFEMM5 = 1;
+else
+    debugFEMM5 = 0;
+end
 
 % load data from input structures
 % rotor = geo.rotor;
@@ -90,7 +105,12 @@ copyfile(checkPathSyntax([pathname filename]),checkPathSyntax([tmpath filename])
 newFile = checkPathSyntax([tmpath filename]);
 
 if ~flag_xfemm
-    openfemm(1);
+    if debugFEMM5
+        openfemm(1,tmpPort);
+        femmselect(tmpPort);
+    else
+        openfemm(1);
+    end
     opendocument(newFile);
 else
     FemmProblem = loadfemmfile(newFile);
@@ -389,7 +409,11 @@ elements(:,filt) = [];
 elementID(:,filt) = [];
 
 if ~flag_xfemm
-    closefemm
+    if debugFEMM5
+        closefemm(tmpPort)
+    else
+        closefemm()
+    end
 end
 % delete(newFile)
 

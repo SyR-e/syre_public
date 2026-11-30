@@ -2,6 +2,21 @@ warning off; clear; close all;
 
 load motorModel
 
+%% ------------------------GENERATING MODEL LUTS--------------------------%
+
+motorType = motorModel.data.motorType;
+
+MMM_eval_PLECS_eDrive_LUTs(motorModel);
+
+switch(motorModel.SyreDrive.modelSetup.motorModelType)
+    case 'Controlled Current Generators (CCG)'
+        config_motorModel = 1;
+    case 'Voltage-Behind-Reactance (VBR)'
+        config_motorModel = 2;
+end
+
+
+
 %% ----------------Machine and Converter  Parameters------------------------%
 VDC     = motorModel.data.Vdc;
 Rs      = motorModel.data.Rs;
@@ -14,8 +29,11 @@ V0 = motorModel.SyreDrive.Converter.V0;             % power semiconductors ON tr
 Rd = motorModel.SyreDrive.Converter.Rd;             % power semiconductors incremental resistance [Ohm]
 dT = motorModel.SyreDrive.Converter.dT * 1e-6;      % dead time [s]
 dT = dT*0; % dead-time disabled
+fs = motorModel.SyreDrive.Converter.fPWM;
 Ts = 1/motorModel.SyreDrive.Converter.fPWM;         % PWM period
 Tstep = Ts/25;                                      % Max step size (variable step solver)
+
+
 
 %% --------------------friction and windage losses-------------------------%
 EV_mode = 0;
@@ -116,9 +134,9 @@ Lq0 = interp2(motorModel.IncInductanceMap_dq.Id,motorModel.IncInductanceMap_dq.I
 % Converter
 switch motorModel.SyreDrive.modelSetup.InverterModel
     case 'PWM'
-        InverterModel = 1;
+        config_inverterModel = 0;
     case 'Average'
-        InverterModel = 0;
+        config_inverterModel = 1;
 end
 
       
@@ -142,66 +160,74 @@ Iqq=motorModel.FluxMap_dq.Iq;
 Fdd=motorModel.FluxMap_dq.Fd;
 Fqq=motorModel.FluxMap_dq.Fq;
 
+
 switch(Quad_Maps)
     case 0
         Fm = 0;
-        InitIntg_d = 0.0;
-        InitIntg_q = 0.0;
+        d_init = 0.0;
+        q_init = 0.0;
     case 1
         Fm = abs(interp2(Idd,Iqq,Fqq,0,0));
-        InitIntg_d = Fm*sin(th0);
-        InitIntg_q = -Fm*cos(th0);
+        d_init = Fm*sin(th0);
+        q_init = -Fm*cos(th0);
     case 2
         Fm = interp2(Idd,Iqq,Fdd,0,0);
-        InitIntg_d = Fm*cos(th0);
-        InitIntg_q = Fm*sin(th0);
+        d_init = Fm*cos(th0);
+        q_init = Fm*sin(th0);
 end
 
 clear Idd Iqq Fdd Fqq
 
 
-
-%% ---------------- Inverse Flux Maps ------------------------%
-% dq or dqt model
 switch motorModel.SyreDrive.modelSetup.FMapsModel
     case 'dq Model'
-        FMapsModel = 1;
+        config_Maps = 1;
     case 'dqt Model'
-        FMapsModel = -1;
-end       
-% 'dq Model'
-        
-        fD_pu_norm = motorModel.FluxMapInv_dq.fD_pu_norm;
-        fQ_pu_norm = motorModel.FluxMapInv_dq.fQ_pu_norm;
-        iD_pu_norm = motorModel.FluxMapInv_dq.iD_pu_norm;
-        iQ_pu_norm = motorModel.FluxMapInv_dq.iQ_pu_norm;
+        config_Maps = 2;
+end
 
-        switch(Quad_Maps)
-            case {0,2}
-                fD_vct_ref = motorModel.FluxMapInv_dq.fD_vct_ref;
-                fQ_vct_max = motorModel.FluxMapInv_dq.fQ_vct_max;
-            case 1
-                fQ_vct_ref = motorModel.FluxMapInv_dq.fQ_vct_ref;
-                fD_vct_max = motorModel.FluxMapInv_dq.fD_vct_max;
-        end
-        
-%  'dqt Model'
-Fd_max = max(motorModel.FluxMapInv_dqt.dataF.Fd,[],'all');
-Fq_max = max(motorModel.FluxMapInv_dqt.dataF.Fq,[],'all');
-Fd_min = min(motorModel.FluxMapInv_dqt.dataF.Fd,[],'all');
-Fq_min = min(motorModel.FluxMapInv_dqt.dataF.Fq,[],'all');
-th_min = min(motorModel.FluxMapInv_dqt.dataF.th,[],'all');
-th_max = max(motorModel.FluxMapInv_dqt.dataF.th,[],'all');
-th_dqt = motorModel.FluxMapInv_dqt.dataF.th;
 
-Fd_v=linspace(Fd_min,Fd_max,256);
-Fq_v=linspace(Fq_min,Fq_max,256);
-th_v=linspace(min(th_dqt,[],'all'),max(th_dqt,[],'all'),256);
-[Fd_dqt,Fq_dqt,th_dqt]=meshgrid(Fd_v,Fq_v,th_v);
-
-Id_dqt=interpn(motorModel.FluxMapInv_dqt.dataF.Fd,motorModel.FluxMapInv_dqt.dataF.Fq,motorModel.FluxMapInv_dqt.dataF.th,motorModel.FluxMapInv_dqt.dataF.Id,Fd_dqt,Fq_dqt,th_dqt,'cubic');
-Iq_dqt=interpn(motorModel.FluxMapInv_dqt.dataF.Fd,motorModel.FluxMapInv_dqt.dataF.Fq,motorModel.FluxMapInv_dqt.dataF.th,motorModel.FluxMapInv_dqt.dataF.Iq,Fd_dqt,Fq_dqt,th_dqt,'cubic');
-T_dqt=interpn(motorModel.FluxMapInv_dqt.dataF.Fd,motorModel.FluxMapInv_dqt.dataF.Fq,motorModel.FluxMapInv_dqt.dataF.th,motorModel.FluxMapInv_dqt.dataF.T,Fd_dqt,Fq_dqt,th_dqt,'cubic');
+% %% ---------------- Inverse Flux Maps ------------------------%
+% % dq or dqt model
+% switch motorModel.SyreDrive.modelSetup.FMapsModel
+%     case 'dq Model'
+%         FMapsModel = 1;
+%     case 'dqt Model'
+%         FMapsModel = -1;
+% end       
+% % 'dq Model'
+% 
+%         fD_pu_norm = motorModel.FluxMapInv_dq.fD_pu_norm;
+%         fQ_pu_norm = motorModel.FluxMapInv_dq.fQ_pu_norm;
+%         iD_pu_norm = motorModel.FluxMapInv_dq.iD_pu_norm;
+%         iQ_pu_norm = motorModel.FluxMapInv_dq.iQ_pu_norm;
+% 
+%         switch(Quad_Maps)
+%             case {0,2}
+%                 fD_vct_ref = motorModel.FluxMapInv_dq.fD_vct_ref;
+%                 fQ_vct_max = motorModel.FluxMapInv_dq.fQ_vct_max;
+%             case 1
+%                 fQ_vct_ref = motorModel.FluxMapInv_dq.fQ_vct_ref;
+%                 fD_vct_max = motorModel.FluxMapInv_dq.fD_vct_max;
+%         end
+% 
+% %  'dqt Model'
+% Fd_max = max(motorModel.FluxMapInv_dqt.dataF.Fd,[],'all');
+% Fq_max = max(motorModel.FluxMapInv_dqt.dataF.Fq,[],'all');
+% Fd_min = min(motorModel.FluxMapInv_dqt.dataF.Fd,[],'all');
+% Fq_min = min(motorModel.FluxMapInv_dqt.dataF.Fq,[],'all');
+% th_min = min(motorModel.FluxMapInv_dqt.dataF.th,[],'all');
+% th_max = max(motorModel.FluxMapInv_dqt.dataF.th,[],'all');
+% th_dqt = motorModel.FluxMapInv_dqt.dataF.th;
+% 
+% Fd_v=linspace(Fd_min,Fd_max,256);
+% Fq_v=linspace(Fq_min,Fq_max,256);
+% th_v=linspace(min(th_dqt,[],'all'),max(th_dqt,[],'all'),256);
+% [Fd_dqt,Fq_dqt,th_dqt]=meshgrid(Fd_v,Fq_v,th_v);
+% 
+% Id_dqt=interpn(motorModel.FluxMapInv_dqt.dataF.Fd,motorModel.FluxMapInv_dqt.dataF.Fq,motorModel.FluxMapInv_dqt.dataF.th,motorModel.FluxMapInv_dqt.dataF.Id,Fd_dqt,Fq_dqt,th_dqt,'cubic');
+% Iq_dqt=interpn(motorModel.FluxMapInv_dqt.dataF.Fd,motorModel.FluxMapInv_dqt.dataF.Fq,motorModel.FluxMapInv_dqt.dataF.th,motorModel.FluxMapInv_dqt.dataF.Iq,Fd_dqt,Fq_dqt,th_dqt,'cubic');
+% T_dqt=interpn(motorModel.FluxMapInv_dqt.dataF.Fd,motorModel.FluxMapInv_dqt.dataF.Fq,motorModel.FluxMapInv_dqt.dataF.th,motorModel.FluxMapInv_dqt.dataF.T,Fd_dqt,Fq_dqt,th_dqt,'cubic');
 
 
 %% -----------------Iron Loss Model-------------------------------%%
@@ -235,36 +261,38 @@ Clarke = 2/3*[1 -0.5 -0.5;0 sqrt(3)/2 -sqrt(3)/2];
 %2-ph to 3-ph
 Clarke_inv = [1 0;-0.5 sqrt(3)/2;-0.5 -sqrt(3)/2];
 
-%% Configure Inverse Flux Maps subsystem
-
-if(Quad_Maps==0 && FMapsModel==1)
-    config_fluxMaps = 1; % dq Maps - SyR
-end
-if(Quad_Maps==1 && FMapsModel==1)
-    config_fluxMaps = 2; % dq Maps - PM-SyR
-end
-if(Quad_Maps==2 && FMapsModel==1)
-    config_fluxMaps = 3; % dq Maps - PM
-end
-
-if(Quad_Maps==0 && FMapsModel==-1)
-    config_fluxMaps = 4; % dqt Maps - SyR
-end
-if(Quad_Maps==1 && FMapsModel==-1)
-    config_fluxMaps = 5; % dqt Maps - PM-SyR
-end
-if(Quad_Maps==2 && FMapsModel==-1)
-    config_fluxMaps = 6; % dqt Maps - PM
-end
+% %% Configure Inverse Flux Maps subsystem
+% 
+% if(Quad_Maps==0 && FMapsModel==1)
+%     config_fluxMaps = 1; % dq Maps - SyR
+% end
+% if(Quad_Maps==1 && FMapsModel==1)
+%     config_fluxMaps = 2; % dq Maps - PM-SyR
+% end
+% if(Quad_Maps==2 && FMapsModel==1)
+%     config_fluxMaps = 3; % dq Maps - PM
+% end
+% 
+% if(Quad_Maps==0 && FMapsModel==-1)
+%     config_fluxMaps = 4; % dqt Maps - SyR
+% end
+% if(Quad_Maps==1 && FMapsModel==-1)
+%     config_fluxMaps = 5; % dqt Maps - PM-SyR
+% end
+% if(Quad_Maps==2 && FMapsModel==-1)
+%     config_fluxMaps = 6; % dqt Maps - PM
+% end
 
 %% Save MatFiles
 
-save('SimMatFiles\Parameters','Tstep','Ts','VDC','Rs','p','J','Rfe','accel','Bm','Tf','Tv','Rd','dT','T0','nRef','Fm','th0','Clarke','Clarke_inv','EV_mode');
-switch(Quad_Maps)
-    case {0,2}
-        save('SimMatFiles\InvFluxMapdq','fD_pu_norm','fQ_pu_norm','iD_pu_norm','iQ_pu_norm','fQ_pu_norm','fD_vct_ref','fQ_vct_max');
-    case 1
-        save('SimMatFiles\InvFluxMapdq','fD_pu_norm','fQ_pu_norm','iD_pu_norm','iQ_pu_norm','fQ_pu_norm','fQ_vct_ref','fD_vct_max');
-end
-save('SimMatFiles\InvFluxMapdqt','Fd_max','Fq_max','Fd_min','Fq_min','th_min','th_max','th_dqt','Fd_v','Fq_v','th_v','Id_dqt','Iq_dqt','T_dqt');
-save('SimMatFiles\UserSettings','Ctrl_type','Ctrl_strategy','SS_on','inj_waveform','dem','HS_ctrl','FMapsModel','InverterModel','Quad_Maps','idRef','iqRef','Ld0','Lq0','InitIntg_d','InitIntg_q','IronLoss','config_fluxMaps');
+save('SimMatFiles\Parameters','Tstep','Ts','fs','VDC','Rs','p','J','Rfe','accel','Bm','Tf','Tv','Rd','dT','T0','nRef','Fm','th0','Clarke','Clarke_inv','EV_mode');
+% switch(Quad_Maps)
+%     case {0,2}
+%         save('SimMatFiles\InvFluxMapdq','fD_pu_norm','fQ_pu_norm','iD_pu_norm','iQ_pu_norm','fQ_pu_norm','fD_vct_ref','fQ_vct_max');
+%     case 1
+%         save('SimMatFiles\InvFluxMapdq','fD_pu_norm','fQ_pu_norm','iD_pu_norm','iQ_pu_norm','fQ_pu_norm','fQ_vct_ref','fD_vct_max');
+% end
+% save('SimMatFiles\InvFluxMapdqt','Fd_max','Fq_max','Fd_min','Fq_min','th_min','th_max','th_dqt','Fd_v','Fq_v','th_v','Id_dqt','Iq_dqt','T_dqt');
+
+
+save('SimMatFiles\UserSettings','Ctrl_type','Ctrl_strategy','SS_on','inj_waveform','dem','HS_ctrl','config_Maps','config_inverterModel','Quad_Maps','idRef','iqRef','Ld0','Lq0','d_init','q_init','IronLoss','config_motorModel');

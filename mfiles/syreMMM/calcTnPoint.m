@@ -163,7 +163,7 @@ end
 if strcmp(SkinEffectFlag,'No')
     SkinEffectMethod = '0';
 end
-[Rs,kAC] = calcRsTempFreq(Rs0,temp0,l,alphaCond,lend,motorModel.acLossFactor,SkinEffectMethod,temp,FreqElet);
+[Rs,kAC] = calcRsTempFreq(Rs0,temp0,alphaCond,l,lend,motorModel.acLossFactor,SkinEffectMethod,temp,FreqElet);
 
 Rs  = Rs.*ones(size(Id));
 

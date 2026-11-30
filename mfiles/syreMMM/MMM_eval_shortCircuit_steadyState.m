@@ -131,7 +131,7 @@ for ii=1:length(nVect)
     freq = nVect(ii)/60*p;
     % AC loss factor
     if AClossFlag
-        [Rs,~] = calcRsTempFreq(Rs0,tempCu,l,lend,AClossFactor,'LUT',tempCu,freq);
+        [Rs,~] = calcRsTempFreq(Rs0,tempCu,0.004,l,lend,AClossFactor,'LUT',tempCu,freq);
     else
         Rs = Rs0;
     end

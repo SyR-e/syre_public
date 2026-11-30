@@ -25,6 +25,27 @@ function [SOL] = simulate_xdeg(geo,per,mat,eval_type,pathname,filename)
 % NB: pathname with final slash
 % eval type determines number of simulated positions
 
+ppState = parallelComputingCheck(0);
+if ppState>=0
+    tmp = getCurrentWorker;
+else
+    tmp = [];
+end
+if isempty(tmp)
+    tmp=48016;
+else
+    tmp = tmp.ProcessId;
+end
+
+tmpPort = tmp;
+% tmpPort = 0;
+
+if strcmp(geo.FEMMversion,'5.0')
+    debugFEMM5 = 1;
+else
+    debugFEMM5 = 0;
+end
+
 gamma      = per.gamma;
 th0        = geo.th0;
 p          = geo.p;
@@ -306,8 +327,6 @@ switch eval_type
         thetaPark=th0(1)+[theta(1:nsim) theta(1)]; % disregard the last position
         iOffset = per.iOffset;
         iOffsetPU = iOffset/per.i0;
-
-
   
         tmp=geo.BLKLABELS.rotore.xy;
         tmp = tmp(tmp(:,3) == 6,:);
@@ -351,7 +370,12 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Open and draw motor once, rotate and simulate nsim positions
 if ~flag_xfemm
-    openfemm(1);
+    if debugFEMM5
+        openfemm(1,tmpPort);
+        femmselect(tmpPort);
+    else
+        openfemm(1);
+    end
     opendocument([pathname,filename]);
 else
     FemmProblem = loadfemmfile(checkPathSyntax([pathname filename]));
@@ -700,8 +724,8 @@ end
 % update PM mesh size
 fem = dimMesh(geo,eval_type);
 xy = geo.BLKLABELS.rotore.xy;
+kk=1;
 for ii=1:size(xy,1)
-    kk=1;
     if xy(ii,3)==6
         magdir = atan2(xy(ii,7),xy(ii,6))*180/pi;
         if ~flag_xfemm
@@ -711,6 +735,7 @@ for ii=1:size(xy,1)
              else
                  mi_setblockprop([mat.LayerMag.MatName '_' num2str(kk)], 0, fem.res/geo.mesh_kpm,'None', magdir, 200+kk, 0);
              end
+             kk = kk+1;
              mi_clearselected;
         else
             labelcoords = getblocklabelcoords_mfemm(FemmProblem);
@@ -978,6 +1003,11 @@ for jj = 1:nsim
     % flag_xfemm = 1;
 
     if ~flag_xfemm
+        if debugFEMM5
+            if ~contains(eval_type,'singm')
+                disp(['FEMM 5.0: simulating point ' int2str(jj) ' of ' int2str(nsim)])
+            end
+        end
         mi_analyze(1);
         mi_loadsolution;
     else
@@ -1426,25 +1456,38 @@ for jj = 1:nsim
             groNo = zeros(EleNo,1);               % group number
             area = zeros(EleNo,1);
             vert = zeros(EleNo,3);
-            for ee = 1:EleNo
-                if ~flag_xfemm
-                    elm = mo_getelement(ee);
-                else
-                    elm = myfpproc.getelements(ee);
-                end
-                pos(ee) = elm(4)+j*elm(5);
-                groNo(ee) = elm(7);
-                area(ee) = elm(6);
-                if ~flag_xfemm
-                    for vv=1:3
-                        tmpV=mo_getnode(elm(vv));
-                        vert(ee,vv)=tmpV(1)+j*tmpV(2);
+            if ~flag_xfemm&&debugFEMM5
+                % with FEMM5.0 it is possible to download all the mesh
+                % elements in one shot
+                tmp = mo_getallelements();
+                pos = tmp(:,4) + 1i*tmp(:,5);
+                area = tmp(:,6);
+                groNo = tmp(:,7);
+                tmp_n = mo_getallnodes();
+                xy_nodes = tmp_n(:,1) + 1i*tmp_n(:,2);
+                idx = tmp(:,1:3);
+                vert = xy_nodes(idx);
+            else
+                for ee = 1:EleNo
+                    if ~flag_xfemm
+                        elm = mo_getelement(ee);
+                    else
+                        elm = myfpproc.getelements(ee);
                     end
-                else
-                    tmp = myfpproc.getvertices(ee);
-                    vert(ee,1) = tmp(1)+j*tmp(2);
-                    vert(ee,2) = tmp(3)+j*tmp(4);
-                    vert(ee,3) = tmp(5)+j*tmp(6);
+                    pos(ee) = elm(4)+j*elm(5);
+                    groNo(ee) = elm(7);
+                    area(ee) = elm(6);
+                    if ~flag_xfemm
+                        for vv=1:3
+                            tmpV=mo_getnode(elm(vv));
+                            vert(ee,vv)=tmpV(1)+j*tmpV(2);
+                        end
+                    else
+                        tmp = myfpproc.getvertices(ee);
+                        vert(ee,1) = tmp(1)+j*tmp(2);
+                        vert(ee,2) = tmp(3)+j*tmp(4);
+                        vert(ee,3) = tmp(5)+j*tmp(6);
+                    end
                 end
             end
             EleIn=1:1:EleNo;
@@ -1455,29 +1498,53 @@ for jj = 1:nsim
             xyDemagTmpC=[];
             xyDemagTmpV=[];
             xyDemagTmpB=[];
-            for ee=1:length(EleOK)
-                if ~flag_xfemm
-                    tmp=mo_getpointvalues(real(pos(EleOK(ee))),imag(pos(EleOK(ee))));
-                else
-                    tmp = myfpproc.getpointvalues(real(pos(EleOK(ee))),imag(pos(EleOK(ee))));
-                end
 
-                if strcmp(geo.RotType,'Hybrid')
-                    Btmp=abs(tmp(2)+j*tmp(3))*cos(angle(tmp(2)+j*tmp(3))-BrDir(groNo(ee)-400));
-                else
-                    Btmp=abs(tmp(2)+j*tmp(3))*cos(angle(tmp(2)+j*tmp(3))-BrDir(groNo(ee)-200));
-                end
+            if ~flag_xfemm&&debugFEMM5
+                tmp_b = mo_getallb();
+                tmp_b = tmp_b(EleOK,:)';
+                for ee=1:length(EleOK)
+                    if strcmp(geo.RotType,'Hybrid')
+                        Btmp=abs(tmp_b(1,ee)+j*tmp_b(2,ee))*cos(angle(tmp_b(1,ee)+j*tmp_b(2,ee))-BrDir(groNo(ee)-400));
+                    else
+                        Btmp=abs(tmp_b(1,ee)+j*tmp_b(2,ee))*cos(angle(tmp_b(1,ee)+j*tmp_b(2,ee))-BrDir(groNo(ee)-200));
+                    end
 
-                if Btmp<Bmin
-                    Bmin=Btmp;
+                    if Btmp<Bmin
+                        Bmin=Btmp;
+                    end
+                    if Btmp<Bd
+                        num=num+area(EleOK(ee));
+                        xyDemagTmpC=[xyDemagTmpC, pos(EleOK(ee))];
+                        xyDemagTmpV=[xyDemagTmpV, vert(EleOK(ee),:).'];
+                        xyDemagTmpB=[xyDemagTmpB, Btmp];
+                    end
+                    den=den+area(EleOK(ee));
                 end
-                if Btmp<Bd
-                    num=num+area(EleOK(ee));
-                    xyDemagTmpC=[xyDemagTmpC, pos(EleOK(ee))];
-                    xyDemagTmpV=[xyDemagTmpV, vert(EleOK(ee),:).'];
-                    xyDemagTmpB=[xyDemagTmpB, Btmp];
+            else
+                for ee=1:length(EleOK)
+                    if ~flag_xfemm
+                        tmp=mo_getpointvalues(real(pos(EleOK(ee))),imag(pos(EleOK(ee))));
+                    else
+                        tmp = myfpproc.getpointvalues(real(pos(EleOK(ee))),imag(pos(EleOK(ee))));
+                    end
+
+                    if strcmp(geo.RotType,'Hybrid')
+                        Btmp=abs(tmp(2)+j*tmp(3))*cos(angle(tmp(2)+j*tmp(3))-BrDir(groNo(ee)-400));
+                    else
+                        Btmp=abs(tmp(2)+j*tmp(3))*cos(angle(tmp(2)+j*tmp(3))-BrDir(groNo(ee)-200));
+                    end
+
+                    if Btmp<Bmin
+                        Bmin=Btmp;
+                    end
+                    if Btmp<Bd
+                        num=num+area(EleOK(ee));
+                        xyDemagTmpC=[xyDemagTmpC, pos(EleOK(ee))];
+                        xyDemagTmpV=[xyDemagTmpV, vert(EleOK(ee),:).'];
+                        xyDemagTmpB=[xyDemagTmpB, Btmp];
+                    end
+                    den=den+area(EleOK(ee));
                 end
-                den=den+area(EleOK(ee));
             end
             VolDem=0;
             VolTot=den;
@@ -1718,19 +1785,40 @@ for jj = 1:nsim
 
             % download from FEMM the flux density data for iron loss
             % computation (for each mesh element)
-            for ee=1:EleNo
-                if ~flag_xfemm
-                    tmp = mo_getpointvalues(real(pos(ee)),imag(pos(ee)));
-                else
-                    tmp = myfpproc.getpointvalues(real(pos(ee)),imag(pos(ee)));
-                end
-                switch groNo(ee)
-                    case 12  % stator iron
-                        bs(jj,ee) = tmp(2)+j*tmp(3);
-                    case 22  % rotor iron
-                        br(jj,ee) = tmp(2)+j*tmp(3);
-                    otherwise % rotor PM
-                        am(jj,ee) = tmp(1);
+            if ~flag_xfemm&&debugFEMM5
+                % get all Bx, By, A of the whole mesh in a single call
+                tmp_b = mo_getallb();
+                tmp_a = mo_getalla();
+
+                % keep only elements that belong to stator, rotor and PMs
+                tmp_bs = tmp_b(EleOK,:)';
+                tmp_br = tmp_b(EleOK,:)';
+                tmp_am = tmp_a(EleOK)';
+
+                % set to zero elements that dont belong to specific category
+                tmp_bs(:,groNo ~= 12)  = 0;
+                tmp_br(:,groNo ~= 22)  = 0;
+                tmp_am(  groNo <= 200) = 0;
+
+                % final assignment
+                bs(jj,:) = tmp_bs(1,:) + 1i*tmp_bs(2,:);
+                br(jj,:) = tmp_br(1,:) + 1i*tmp_br(2,:);
+                am(jj,:) = tmp_am;
+            else
+                for ee=1:EleNo
+                    if ~flag_xfemm
+                        tmp = mo_getpointvalues(real(pos(ee)),imag(pos(ee)));
+                    else
+                        tmp = myfpproc.getpointvalues(real(pos(ee)),imag(pos(ee)));
+                    end
+                    switch groNo(ee)
+                        case 12  % stator iron
+                            bs(jj,ee) = tmp(2)+j*tmp(3);
+                        case 22  % rotor iron
+                            br(jj,ee) = tmp(2)+j*tmp(3);
+                        otherwise % rotor PM
+                            am(jj,ee) = tmp(1);
+                    end
                 end
             end
     end
@@ -1781,7 +1869,11 @@ end
 
 if ~flag_xfemm
     mo_close, mi_close
-    closefemm
+    if debugFEMM5
+        closefemm(tmpPort)
+    else
+        closefemm()
+    end
 else
 
 end

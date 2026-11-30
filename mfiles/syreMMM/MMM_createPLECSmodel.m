@@ -23,11 +23,15 @@ if isempty(motorModel.controlTrajectories)
     motorModel.controlTrajectories = MMM_eval_AOA(motorModel);
 end
 
-motorModel.FluxMapInv_dq = MMM_eval_inverse_dq_Simulink(motorModel); 
-
-if isempty(motorModel.FluxMapInv_dqt)
-    motorModel.FluxMapInv_dqt = MMM_eval_inverse_dqtMap(motorModel);
-end
+% % evaluate dq model
+% 
+% motorModel.FluxMapInv_dq = MMM_eval_inverse_dq_Simulink(motorModel); 
+% 
+% % evaluate dqt model
+% 
+% if isempty(motorModel.FluxMapInv_dqt)
+%     motorModel.FluxMapInv_dqt = MMM_eval_inverse_dqtMap(motorModel);
+% end
 
 
 ctrlFolder_path = [motorModel.data.pathname motorModel.data.motorName '_ctrl_PLECS'];
@@ -44,6 +48,7 @@ MMM_print_MotorDataH_PLECS(motorModel);
 motorModel.SyreDrive.SIM_file = checkPathSyntax([ctrlFolder_path '\' motorModel.data.motorName '_Model.plecs']);
 
 save(checkPathSyntax([ctrlFolder_path '\motorModel.mat']),'motorModel');
+
 
 disp('PLECS model created!')
 disp('pathname:')

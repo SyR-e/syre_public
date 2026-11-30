@@ -94,6 +94,7 @@ else
         dataSet.currentfilename = setup.currentfilename;
         dataSet.currentpathname = setup.currentpathname;
         dataSet.XFEMMsimulation = setup.XFEMMsimulation;
+        dataSet.FEMMversion     = setup.FEMMversion;
         
         if ~isfield(geo,'axisType')
             if strcmp(geo.RotType,'SPM') || strcmp(geo.RotType,'Vtype')
@@ -125,6 +126,7 @@ per.delta_sim_singt = dataSet.AngularSpanPP;
 per.tempPP          = dataSet.tempPP;
 per.BrPP            = dataSet.BrPP;
 geo.XFEMMsimulation = dataSet.XFEMMsimulation;
+geo.FEMMversion     = dataSet.FEMMversion;
 
 dataSet.currentfilename = filename;
 dataSet.currentpathname = pathname;

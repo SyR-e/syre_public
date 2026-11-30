@@ -37,16 +37,18 @@ if nargin()==1
         Ns = map.dataSet.TurnsInSeries;
     end
     
+    opts.Resize = 'on';
+    
     if ~strcmp(map.dataSet.TypeOfRotor,'EESM')
         prompt  = {'Peak phase current (Apk)','DC link voltage (V)','Target torque (Nm)','Target power factor','Feasible number of turns','Target power (W)'};
         answers = {num2str(map.dataSet.RatedCurrent),int2str(map.Vdc),'100','NaN',mat2str(Ns),'100000'};
-        answers = inputdlg(prompt,'Design Targets',1,answers);
+        answers = inputdlg(prompt,'Design Targets',[1 50],answers,opts);
     else
         % prompt  = {'Peak phase current (Apk)','DC link voltage (V)','Target torque (Nm)','Target power factor','Stator number of turns','Target power (W)','Rotor Current (A)', 'Rotor Voltage (V)', 'Rotor number of turns'};
         % answers = {num2str(map.dataSet.RatedCurrent),int2str(map.Vdc),'100','NaN',mat2str(Ns),'100000','10','400','[1 10 100]'};
         prompt  = {'Peak phase current (Apk)','DC link voltage (V)','Target torque (Nm)','Target power factor','Stator number of turns','Target power (W)','Rotor Current (A)', 'Rotor number of turns'};
         answers = {num2str(map.dataSet.RatedCurrent),int2str(map.Vdc),'100','NaN',mat2str(Ns),'100000','10','[1 10 100]'};
-        answers = inputdlg(prompt,'Design Targets',1,answers);
+        answers = inputdlg(prompt,'Design Targets',[1 50],answers);
     end
 
     setup.Imax = eval(answers{1});

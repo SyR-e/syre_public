@@ -60,7 +60,7 @@ if strcmp(motorModel.WaveformSetup.ACLossFlag,'Yes')
     tempCu = motorModel.data.tempCu;
     l      = motorModel.data.l;
     lend   = motorModel.data.lend;
-    [Rs,~] = calcRsTempFreq(Rs0,tempCu,l,lend,ACloss,'LUT',tempCu,n*p/60);
+    [Rs,~] = calcRsTempFreq(Rs0,tempCu,0.004,l,lend,ACloss,'LUT',tempCu,n*p/60);
 else
     Rs0    = motorModel.data.Rs;
     Rs     = Rs0;
@@ -267,7 +267,7 @@ set(gca,...
     'Layer','top');
 xlabel('$i_{d,m}$ (A)')
 ylabel('$i_{q,m}$ (A)')
-title('Flux linkage during short circuit and current trajectory')
+title('$dq$ current trajectory during short-circuit')
 set(gcf,'FileName',[pathname resFolder 'idiqTrajectory.fig'])
 [c,h] = contourf(fdfq.Id,fdfq.Iq,abs(fdfq.Fd+j*fdfq.Fq),'DisplayName','$|\lambda_{dq}|$');
 clabel(c,h);
@@ -326,7 +326,7 @@ set(gca,...
     'Layer','top');
 xlabel('$\lambda_d$ (Vs)')
 ylabel('$\lambda_q$ (Vs)')
-title('Current during short circuit and flux linkage trajectory')
+title('$dq$ flux linkage trajectory during short-circuit')
 set(gcf,'FileName',[pathname resFolder 'fdfqTrajectory.fig'])
 [c,h] = contourf(FdPlot,FqPlot,abs(IdPlot+j*IqPlot),'DisplayName','$|i_{m}|$');
 clabel(c,h);
@@ -523,6 +523,32 @@ if ~flagPlot
     drawnow()
 end
 
+% compute phase quantities
+if n3phase==1
+    th0 = 0*pi/180;
+    the = time*n*pi/30*motorModel.data.p+th0;
+    iabc = dq2abc(idVect,iqVect,the);
+    ia = iabc(1,:);
+    ib = iabc(2,:);
+    ic = iabc(3,:);
+    
+    hfig(8) = figure();
+    figSetting();
+    xlim([min(time) max(time)]);
+    hax(8) = gca;
+    xlabel('$t$ (s)')
+    ylabel('(A)')
+    hleg(8) = legend(hax(1),'show','Location','southoutside');
+    set(gcf,'FileName',[pathname resFolder 'PhaseCurrentVStime.fig'])
+    plot(hax(8),time,ia,'DisplayName','$i_a$')
+    plot(hax(8),time,ib,'DisplayName','$i_b$')
+    plot(hax(8),time,ic,'DisplayName','$i_c$')
+    % if ~isnan(Idemag)
+    %     plot(hax(1),[time(1) time(end)],Idemag*[1 1],'-','Color',[0.5 0 0],'LineWidth',2,'DisplayName','$I_{demag}$');
+    % end
+end
+
+
 %% output data
 TSCout.time    = time;
 TSCout.iph     = idVect+j*iqVect;
@@ -540,17 +566,6 @@ TSCout.pCu     = pCuVect;
 TSCout.pCuDC   = pCuDCVect;
 TSCout.pCuAC   = pCuACVect;
 TSCout.pFe     = pFeVect;
-% ASCout.we      = weVect;
-% ASCout.wc      = wcVect;
-
-% ASCout.fmap.IdqM  = IdqM;
-% ASCout.fmap.IdqFe = IdqFe;
-% ASCout.fmap.Idq   = IdqM+IdqFe;
-% ASCout.fmap.Fdq   = Fdq;
-% ASCout.fmap.Vdq   = Vdq;
-% ASCout.fmap.Pfe   = Pfe;
-% ASCout.fmap.Tem   = Tem;
-% ASCout.fmap.Tm    = Tm;
 
 
 %% save data and figures

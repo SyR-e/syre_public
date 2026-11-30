@@ -21,9 +21,19 @@ end
 % add the required directories to the path
 syreDirectory = fileparts(which('GUI_Syre.mlapp'));
 
-% Handle platform-specific FEMM path (optional: skip or prompt user if not Windows)
 if ispc
-    addpath('C:\femm42\mfiles');
+    % if exist('C:\femm-qt\mfiles','dir')
+    %     addpath('C:\femm-qt\mfiles');
+    % elseif exist('C:\femm42\mfiles','dir')
+        addpath('C:\femm42\mfiles');
+    % else
+    %     warning('backtrace','off');
+    %     warning('FEMM not available')
+    %     warning('backtrace','on');
+    % end
+elseif ismac
+    % addpath(genpath(fullfile('/Application/femm_gui.app')))
+    addpath('/Applications/femm_gui.app/Contents/Resources/bindings/mfiles');
 else
     warning('backtrace','off');
     warning('SyR-e is running on non-Windows system. FEMM not available!')
@@ -33,7 +43,7 @@ end
 addpath(fullfile(syreDirectory));
 addpath(fullfile(syreDirectory,'mfiles'));
 addpath(genpath(fullfile(syreDirectory,'mfiles','MODE')));
-addpath(genpath(fullfile(syreDirectory,'mfiles','syrmDesign')));
+addpath(genpath(fullfile(syreDirectory,'mfiles','xbDesignPlane')));
 addpath(genpath(fullfile(syreDirectory,'mfiles','DemagAnalysis')));
 addpath(genpath(fullfile(syreDirectory,'mfiles','MaterialLibraryFunctions')));
 addpath(genpath(fullfile(syreDirectory,'mfiles','StructuralPDE')));

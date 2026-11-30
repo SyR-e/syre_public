@@ -61,6 +61,7 @@ per.EvalSpeed = dataIn.EvalSpeed;
 per = rmfield(per,'custom_act');
 
 geo.XFEMMsimulation = dataIn.XFEMMsimulation;
+geo.FEMMversion = dataIn.FEMMversion;
 
 MapQuadrants = dataIn.MapQuadrants;
 MapType = 'grid';

@@ -488,6 +488,7 @@ if strcmp(dataSet.FluxBarrierMaterial,'Air')
     set(app.BrPMEdit,'Enable','off')
     set(app.CarCurEdit,'Enable','off')
     set(app.PMNaSegments,'Enable','off')
+    set(app.RecomputeSegmentedPMLossButton,'Enable','off')
 else
     set(app.PMtemperatureEdit,'Enable','on')
     set(app.BrPMEdit,'Enable','on')
@@ -498,6 +499,7 @@ else
         set(app.PMNaSegments,'Enable','off')
         set(app.PMDesignPush,'Enable','off')
         set(app.CarCurEdit,'Enable','off')
+        set(app.RecomputeSegmentedPMLossButton,'Enable','off')
     elseif strcmp(dataSet.TypeOfRotor,'Spoke-type')
         set(app.PMdimTable,'Enable','on','ColumnEditable',true(1))
         set(app.PMclearanceTable,'Enable','on','ColumnEditable',true(1))
@@ -505,6 +507,7 @@ else
         set(app.PMNaSegments,'Enable','on')
         set(app.PMDesignPush,'Enable','on')
         set(app.CarCurEdit,'Enable','on')
+        set(app.RecomputeSegmentedPMLossButton,'Enable','on')
     else
         set(app.PMdimTable,'Enable','on','ColumnEditable',true(1))
         set(app.PMclearanceTable,'Enable','on','ColumnEditable',true(1))
@@ -512,6 +515,7 @@ else
         set(app.PMNaSegments,'Enable','on')
         set(app.PMDesignPush,'Enable','on')
         set(app.CarCurEdit,'Enable','on')
+        set(app.RecomputeSegmentedPMLossButton,'Enable','on')
     end
 end
 
@@ -1088,7 +1092,7 @@ switch dataSet.EvalType
         set(app.COMSOLButton_2,'Enable','off')
         set(app.OffsetcurrentAEditField,'Enable','off');
     case 'demagArea'
-        set(app.EvalTypePopUp,'Enable','on','Value','Demagnetization Analysis');
+        set(app.EvalTypePopUp,'Enable','on','Value','Demagnetization - Single Point');
         set(app.SpanEltPPEdit,'Enable','off');
         set(app.GammaPPEdit,'Enable','on');
         set(app.CurrLoPPEdit,'Enable','on');
@@ -1108,7 +1112,7 @@ switch dataSet.EvalType
         set(app.COMSOLButton_2,'Enable','off')
         set(app.OffsetcurrentAEditField,'Enable','off');
     case 'idemag'
-        set(app.EvalTypePopUp,'Enable','on','Value','Demagnetization Curve');
+        set(app.EvalTypePopUp,'Enable','on','Value','Demagnetization Limit - negative d');
         set(app.SpanEltPPEdit,'Enable','off');
         set(app.GammaPPEdit,'Enable','off');
         set(app.CurrLoPPEdit,'Enable','off');
@@ -1127,26 +1131,26 @@ switch dataSet.EvalType
         set(app.JMAGButton,'Enable','off')
         set(app.COMSOLButton_2,'Enable','off')
         set(app.OffsetcurrentAEditField,'Enable','off');
-    case 'idemagDQ'
-        set(app.EvalTypePopUp,'Enable','on','Value','Demagnetization Curve DQ');
-        set(app.SpanEltPPEdit,'Enable','off');
-        set(app.GammaPPEdit,'Enable','on');
-        set(app.CurrLoPPEdit,'Enable','off');
-        set(app.CurrentPP,'Enable','off')
-        set(app.NumOfRotorPosiPPEdit,'Enable','off');
-        set(app.BrPPEdit,'Enable','on');
-        set(app.TempPPEdit,'Enable','on');
-        set(app.NGridPPEdit,'Enable','off');
-        set(app.EvaluatedSpeedEdit,'Enable','off');
-        set(app.StartPProMagnetPush,'Enable','off');
-        set(app.StartPProAnsysPush,'Enable','off');
-        set(app.MapQuadrantsPopUp,'Enable','off');
-        set(app.Active3phasesetsEditField,'Enable','off');
-        set(app.CustomCurrentSwitch,'Value','Off');    % no custom current
-        set(app.AxistypeDropDown,'Enable','off');
-        set(app.JMAGButton,'Enable','off')
-        set(app.COMSOLButton_2,'Enable','off')
-        set(app.OffsetcurrentAEditField,'Enable','off');
+    % case 'idemagDQ'
+    %     set(app.EvalTypePopUp,'Enable','on','Value','Demagnetization Curve DQ');
+    %     set(app.SpanEltPPEdit,'Enable','off');
+    %     set(app.GammaPPEdit,'Enable','on');
+    %     set(app.CurrLoPPEdit,'Enable','off');
+    %     set(app.CurrentPP,'Enable','off')
+    %     set(app.NumOfRotorPosiPPEdit,'Enable','off');
+    %     set(app.BrPPEdit,'Enable','on');
+    %     set(app.TempPPEdit,'Enable','on');
+    %     set(app.NGridPPEdit,'Enable','off');
+    %     set(app.EvaluatedSpeedEdit,'Enable','off');
+    %     set(app.StartPProMagnetPush,'Enable','off');
+    %     set(app.StartPProAnsysPush,'Enable','off');
+    %     set(app.MapQuadrantsPopUp,'Enable','off');
+    %     set(app.Active3phasesetsEditField,'Enable','off');
+    %     set(app.CustomCurrentSwitch,'Value','Off');    % no custom current
+    %     set(app.AxistypeDropDown,'Enable','off');
+    %     set(app.JMAGButton,'Enable','off')
+    %     set(app.COMSOLButton_2,'Enable','off')
+    %     set(app.OffsetcurrentAEditField,'Enable','off');
     case 'ichval'
         set(app.EvalTypePopUp,'Enable','on','Value','Characteristic Current');
         set(app.SpanEltPPEdit,'Enable','on');
@@ -1168,7 +1172,7 @@ switch dataSet.EvalType
         set(app.COMSOLButton_2,'Enable','off')
         set(app.OffsetcurrentAEditField,'Enable','off');
     case 'flxdn'
-        set(app.EvalTypePopUp,'Enable','on','Value','Flux Density Analysis');
+        set(app.EvalTypePopUp,'Enable','on','Value','Single Point - Flux Density Analysis');
         set(app.SpanEltPPEdit,'Enable','on');
         set(app.GammaPPEdit,'Enable','on');
         set(app.CurrLoPPEdit,'Enable','on');
@@ -1208,7 +1212,7 @@ switch dataSet.EvalType
     %     set(app.COMSOLButton_2,'Enable','off')
     %     set(app.OffsetcurrentAEditField,'Enable','on');
     case 'force'
-        set(app.EvalTypePopUp,'Enable','on','Value','Airgap Force');
+        set(app.EvalTypePopUp,'Enable','on','Value','Single Point - Airgap Forces');
         set(app.SpanEltPPEdit,'Enable','on');
         set(app.GammaPPEdit,'Enable','on');
         set(app.CurrLoPPEdit,'Enable','on');
@@ -1228,7 +1232,7 @@ switch dataSet.EvalType
         set(app.COMSOLButton_2,'Enable','off')
         set(app.OffsetcurrentAEditField,'Enable','on');
     case 'singtIron'
-        set(app.EvalTypePopUp,'Enable','on','Value','Iron Loss - Single Point');
+        set(app.EvalTypePopUp,'Enable','on','Value','Single Point - Iron Loss');
         set(app.SpanEltPPEdit,'Enable','on');
         set(app.GammaPPEdit,'Enable','on');
         set(app.CurrLoPPEdit,'Enable','on');
@@ -1247,7 +1251,7 @@ switch dataSet.EvalType
         set(app.COMSOLButton_2,'Enable','on')
         set(app.OffsetcurrentAEditField,'Enable','on');
     case 'singmIron'
-        set(app.EvalTypePopUp,'Enable','on','Value','Iron Loss - Flux Map');
+        set(app.EvalTypePopUp,'Enable','on','Value','Iron Loss Map');
         set(app.SpanEltPPEdit,'Enable','on');
         set(app.GammaPPEdit,'Enable','off');
         set(app.CurrLoPPEdit,'Enable','on');
@@ -1307,25 +1311,25 @@ switch dataSet.EvalType
         set(app.JMAGButton,'Enable','off')
         set(app.COMSOLButton_2,'Enable','off')
         set(app.OffsetcurrentAEditField,'Enable','off');
-    case 'steadyStateShortCircuit'
-        set(app.EvalTypePopUp,'Enable','on','Value','Steady-State Short Circuit');
-        set(app.SpanEltPPEdit,'Enable','on');
-        set(app.GammaPPEdit,'Enable','on');
-        set(app.CurrLoPPEdit,'Enable','on');
-        set(app.CurrentPP,'Enable','on')
-        set(app.NumOfRotorPosiPPEdit,'Enable','on');
-        set(app.BrPPEdit,'Enable','on');
-        set(app.TempPPEdit,'Enable','on');
-        set(app.NGridPPEdit,'Enable','off');
-        set(app.EvaluatedSpeedEdit,'Enable','off');
-        set(app.StartPProMagnetPush,'Enable','off');
-        set(app.StartPProAnsysPush,'Enable','off');
-        set(app.MapQuadrantsPopUp,'Enable','off');
-        set(app.Active3phasesetsEditField,'Enable','on');
-        set(app.CustomCurrentSwitch,'Value','Off');     % no custom current
-        set(app.AxistypeDropDown,'Enable','on');
-        set(app.JMAGButton,'Enable','off')
-        set(app.COMSOLButton_2,'Enable','off')
+    % case 'steadyStateShortCircuit'
+    %     set(app.EvalTypePopUp,'Enable','on','Value','Steady-State Short Circuit');
+    %     set(app.SpanEltPPEdit,'Enable','on');
+    %     set(app.GammaPPEdit,'Enable','on');
+    %     set(app.CurrLoPPEdit,'Enable','on');
+    %     set(app.CurrentPP,'Enable','on')
+    %     set(app.NumOfRotorPosiPPEdit,'Enable','on');
+    %     set(app.BrPPEdit,'Enable','on');
+    %     set(app.TempPPEdit,'Enable','on');
+    %     set(app.NGridPPEdit,'Enable','off');
+    %     set(app.EvaluatedSpeedEdit,'Enable','off');
+    %     set(app.StartPProMagnetPush,'Enable','off');
+    %     set(app.StartPProAnsysPush,'Enable','off');
+    %     set(app.MapQuadrantsPopUp,'Enable','off');
+    %     set(app.Active3phasesetsEditField,'Enable','on');
+    %     set(app.CustomCurrentSwitch,'Value','Off');     % no custom current
+    %     set(app.AxistypeDropDown,'Enable','on');
+    %     set(app.JMAGButton,'Enable','off')
+    %     set(app.COMSOLButton_2,'Enable','off')
     case 'first_mag'
         set(app.EvalTypePopUp,'Enable','on','Value','First Magnetization (Block Integral)');
         set(app.SpanEltPPEdit,'Enable','on');
@@ -1407,18 +1411,24 @@ set(app.SimulatedTransientCurrent,'Enable','on','Enable','on','Value',num2str(da
 
 %% Utilities
 if dataSet.XFEMMcreation
-    set(app.XFEMMcreationButton,'Value',true,'Text','XFEMM')
+    % set(app.XFEMMcreationButton,'Value',true,'Text','XFEMM')
+    set(app.ModelcreationSwitch,'Value','XFEMM')
 else
-    set(app.XFEMMcreationButton,'Value',false,'Text','FEMM')
+    % set(app.XFEMMcreationButton,'Value',false,'Text','FEMM')
+    set(app.ModelcreationSwitch,'Value','FEMM')
 end
 
 if dataSet.XFEMMsimulation
-    set(app.XFEMMsimulationButton,'Value',true,'Text','XFEMM')
+    % set(app.XFEMMsimulationButton,'Value',true,'Text','XFEMM')
+    set(app.ModelsimulationSwitch,'Value','XFEMM')
     set(app.StartPProPush,'Text','XFEMM')
 else
-    set(app.XFEMMsimulationButton,'Value',false,'Text','FEMM')
-    set(app.StartPProPush,'Text','FEMM')
+    % set(app.XFEMMsimulationButton,'Value',false,'Text','FEMM')
+    set(app.ModelsimulationSwitch,'Value','FEMM')
+    set(app.StartPProPush,'Text',['FEMM ' dataSet.FEMMversion])
 end
+
+set(app.FEMMversionDropDown,'Value',dataSet.FEMMversion);
 
 
 %% Scaling

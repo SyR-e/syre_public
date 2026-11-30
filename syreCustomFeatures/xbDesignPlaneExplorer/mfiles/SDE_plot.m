@@ -27,7 +27,7 @@ if flag3D
 else
     plot(map.xRaw,map.bRaw,'o','Color',[0 0.5 0],'MarkerFaceColor',[0 0.5 0],'DisplayName','FEAfix')
     plot(map.xx(isnan(map.T)),map.bb(isnan(map.T)),'rx','DisplayName','unfeasible','MarkerSize',8)
-    legend('show','Location','northeastoutside');
+    legend('show','Location','northeast');
 end
 
 colors = get(gca,'ColorOrder');

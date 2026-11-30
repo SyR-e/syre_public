@@ -46,7 +46,8 @@ else % per ora non entro in else
     setup.pathname = temp.currentpathname;
     setup.gamVect = temp.GammaPP;
     setup.XFEMMsimulation = temp.XFEMMsimulation;
-    setup.figFlag  = 1;
+    setup.FEMMversion = temp.FEMMversion;
+    setup.figFlag  = 0;
     
     
     load([setup.pathname setup.filename]);
@@ -54,6 +55,7 @@ else % per ora non entro in else
     dataSet.axisType = temp.axisType;
     dataSet.tempPP   = temp.tempPP;
     dataSet.XFEMMsimulation = setup.XFEMMsimulation;
+    dataSet.FEMMversion = setup.FEMMversion;
     clear temp
 
     if ~isfield(dataSet,'axisType')
@@ -79,6 +81,8 @@ filename = setup.filename;
 gamVect  = setup.gamVect;
 figFlag  = setup.figFlag;
 
+% figFlag = 0;
+
 
 per.nsim_singt      = dataSet.NumOfRotPosPP;
 per.delta_sim_singt = dataSet.AngularSpanPP;
@@ -86,6 +90,7 @@ per.gamma          = gamVect; % qui sostituisco dentro 'per' , alla tempPP, i va
 per.tempPP = dataSet.tempPP; % metto temperature scelte
 per.BrPP = dataSet.BrPP;
 geo.XFEMMsimulation = dataSet.XFEMMsimulation;
+geo.FEMMversion = dataSet.FEMMversion;
 
 outFolder = [filename(1:end-4) '_results\FEA results\'];
 outFolder = checkPathSyntax(outFolder);

@@ -26,6 +26,8 @@ function [cost,geo,mat,out,pathname] = FEMMfitness(RQ,geo,per,mat,eval_type,file
 filename = [filename ext]; % fem file name
 
 [~,pathname]=createTempDir();
+[~,tmpPort] = fileparts(pathname(1:end-1));
+tmpPort = eval(tmpPort);
 
 flagCharger = false;
 if isfield(per,'rotorPos')
@@ -53,7 +55,9 @@ if ~isempty(RQ)
 
     [geo,mat] = draw_motor_in_FEMM(geo,mat,pathname,filename);
     if geo.XFEMMsimulation
-        closefemm;
+        closefemm()
+        % closefemm(tmpPort);
+
     end
 
     [~,geo] = calc_endTurnLength(geo);
@@ -153,11 +157,13 @@ if ~isempty(RQ)
         [outStruct] = eval_maxStress(structModel,sVonMises,R,geo,mat);
         % GalFerContest - 3D thermal simulation
         if exist([pathname filename(1:end-4) '.fem'],'file')&&~exist([pathname filename(1:end-4) '.ans'],'file')
+            % openfemm(1,tmpPort);
             openfemm(1);
             opendocument([pathname filename(1:end-4) '.fem']);
             mi_createmesh;
             mi_analyze(1);
             mi_loadsolution;
+            % closefemm(tmpPort);
             closefemm();
         end
         [tempCuAvg,~,tempCuMax] = solve_therm(geo,per,mat,[pathname filename(1:end-4)]);

@@ -71,7 +71,7 @@ if not(isempty(geo.RQnames))
             geo.wt = geo.wtPU*(2*pi*geo.r)/(6*geo.p*geo.q*geo.win.n3phase); 
             geo = rmfield(geo,'wtPU');
         elseif strcmp(geo.RQnames{ii},'ltPU')
-            geo.lt = geo.ltPU*(geo.R-geo.r); 
+            geo.lt = geo.ltPU*(geo.R-geo.r);
             geo = rmfield(geo,'ltPU');
         end
     end

@@ -1328,6 +1328,14 @@ if ~isfield(dataSet,'PoleHeadFactor')
     flag = 1;
 end
 
+if ~isfield(dataSet,'FEMMversion')
+    dataSet.FEMMversion = '4.2';
+    if Dflag
+        disp('2026 09 30 - added compatibility with FEMM 5.0')
+    end
+    flag = 1;
+end
+
 %% remove old fields of dataSet
 flagClear = 0;
 if isfield(dataSet,'BarFillFac')

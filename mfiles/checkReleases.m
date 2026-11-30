@@ -25,7 +25,7 @@ disp('-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o
 % Matlab
 disp('Check MATLAB release...')
 disp('   minimum requirement      : 2023b (23.2) released 18-Jul-2023')
-disp('   suggested release        : 2026a (26.1) released 19-Nov-2025')
+disp('   suggested release        : 2026b (26.2) released 22-May-2026')
 
 tmp = ver('matlab');
 vMatlab = eval(tmp.Version);
@@ -51,16 +51,16 @@ disp('-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o
 % FEMM
 
 disp('Check FEMM version...')
-disp('   minimum requirement      : 25Feb2018')
+disp('   minimum requirement      : FEMM 4.2 (25Feb2018)')
+disp('   suggested release        : FEMM 5.0 (25Feb2018)')
 
-if exist('mo_getgapb.m','file')
-    disp('(v) FEMM version OK')
-elseif ~exist('openfemm.m','file')
+FEMMversion = getFEMMversion(0);
+
+if isempty(FEMMversion)
     disp('(x) FEMM not installed. Limited operation')
     out = 0;
 else
-    disp('(x) FEMM version too old. Please update FEMM')
-    out = 0;
+    disp(['(v) FEMM version OK (FEMM ' FEMMversion ')'])
 end
 
 disp('-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-o-')

@@ -33,6 +33,7 @@ tempPP = dataIn.tempPP(1);
 per.EvalSpeed = dataIn.EvalSpeed;
 
 geo.XFEMMsimulation = dataIn.XFEMMsimulation;
+geo.FEMMversion     = dataIn.FEMMversion;
 
 clc;
 

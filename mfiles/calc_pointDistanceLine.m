@@ -19,6 +19,8 @@ function [x,y] = calc_pointDistanceLine(m,q,W,x1,y1)
 A = 1 + m.^2;
 B = 2*m.*q-2*y1.*m-2*x1;
 C = x1.^2+y1.^2+q.^2-2*y1.*q-W.^2;
-x = roots([A,B,C]);
+% x = roots([A,B,C]);
+x(1,1) = (-B+(B^2-4*A*C)^0.5)/(2*A);
+x(2,1) = (-B-(B^2-4*A*C)^0.5)/(2*A);
 y = m.*x+q;
 

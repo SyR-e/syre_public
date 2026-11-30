@@ -16,7 +16,7 @@ function [thisfilepath,dirName]=createTempDir()
 
 % createTempDir: creates a temporary variable for FEMM simulation
 
-mang=num2str(randi((10^7),1));
+mang=num2str(randi((10^7),1),'%5d');
 dirName=mang(1:end);
 warning off MATLAB:MKDIR:DirectoryExists
 % thisfilepath = fileparts(which('MODEstart.m'));
@@ -24,7 +24,7 @@ thisfilepath = fileparts(which('GUI_Syre.mlapp'));
 mkdir(fullfile(thisfilepath,'tmp'));
 warning on MATLAB:MKDIR:DirectoryExists
 while(exist(checkPathSyntax([thisfilepath '\tmp\' dirName]),'dir'))
-    mang=num2str(randi((10^6),1));
+    mang=num2str(randi((10^7),1),'%5d');
     dirName=mang(1:end);
 end
 dirName=checkPathSyntax([thisfilepath '\tmp\' dirName '\']);

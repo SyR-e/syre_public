@@ -1,29 +1,31 @@
-function [MatrixWin] = MatrixWin(Q1,p,q)
+function [MatrixWin] = MatrixWin(Q1,p,q,method)
 
 %%======== MATRIX OF WINDINGS =============================================
 %% This function take the vectors of koil and transform it in a matrix,
 %% which is used in Syre
+%%
+%% optional methods:
+%%   'matlab' (default) native MATLAB star of slots (koilWinding.m),
+%%            works on Windows, macOS and Linux
+%%   'exe'    legacy koil_syre.exe (Windows only), kept for cross-checking
 %%=========================================================================
 
-path = pwd;
-cd(fullfile(path,'koil'));
-system(['koil_syre.exe',' ',num2str(Q1),' ',num2str(p),' ',num2str(3*q)]);
-cd(path);
-thisfilepath = fileparts(which('syre.png'));
-addpath (fullfile (thisfilepath,'koil'));
+if nargin<4 || isempty(method)
+    method = 'matlab';
+end
+if strcmpi(method,'exe') && ~ispc
+    warning('MatrixWin: koil_syre.exe is available on Windows only. Using koilWinding.m')
+    method = 'matlab';
+end
 
-run koil.m
+% same coil pitch passed to the exe: num2str(3*q) then integer part
+yq = fix(str2double(num2str(3*q)));
+
+[ka,kb,kc] = callKoil(Q1,p,yq,method);
 
 m = 3; % number of phases
-if ~exist('ka','var')
-    path = pwd;
-    cd(fullfile(path,'koil'));
-    system(['koil_syre.exe',' ',num2str(6*p),' ',num2str(p),' ',num2str(3*1)]);
-    cd(path);
-    thisfilepath = fileparts(which('syre.png'));
-    addpath (fullfile (thisfilepath,'koil'));
-
-    run koil.m
+if isempty(ka)
+    [ka,kb,kc] = callKoil(6*p,p,3,method);
     warning('Winding not set properly!!!')
 end
 [~,Q] = size(ka); % size of ka
@@ -65,3 +67,23 @@ end
 
 
 
+
+end
+
+function [ka,kb,kc] = callKoil(Q,p,yq,method)
+switch lower(method)
+    case 'exe'
+        koilPath = fullfile(fileparts(which('syre.png')),'koil');
+        oldPath  = cd(koilPath);
+        if exist('koil.m','file'), delete('koil.m'); end
+        system(['koil_syre.exe',' ',num2str(Q),' ',num2str(p),' ',num2str(yq)]);
+        clear ka kb kc
+        run(fullfile(koilPath,'koil.m'));
+        cd(oldPath);
+        if ~exist('ka','var')
+            ka = []; kb = []; kc = [];
+        end
+    otherwise
+        [ka,kb,kc] = koilWinding(Q,p,yq);
+end
+end

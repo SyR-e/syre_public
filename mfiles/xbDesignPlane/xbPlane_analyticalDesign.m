@@ -640,6 +640,7 @@ else
     % Lbase = 6/pi*mu0*(kw*Ns/p)^2*(R/1e3)*(l/1e3)./(kc*g/1e3).*xx
     Lbase = 6/pi*mu0*(kw*Ns/p)^2*(R/1e3)*(l/1e3)./(kc*g/1e3).*xx;
     Lmd = Lbase./ksat;
+    
 end
 
 % Rated current computation (from kj or J)

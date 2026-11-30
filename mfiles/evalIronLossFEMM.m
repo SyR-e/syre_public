@@ -213,20 +213,27 @@ br      = SOL.br;
 groNo   = SOL.groNo;
 am      = SOL.am;
 
-% from 180° data to 360°
-switch per.delta_sim_singt
-    case 360
-        th = SOL.th;
-        bs = SOL.bs;
-        br = SOL.br;
-        am = SOL.am;
-    case 180
-        th = [SOL.th SOL.th+180];
-        bs = [bs; -bs];
-        br = [br; br];
-        am = [am; am];
-    otherwise
-        error('FEA simulation span not correct!!!')
+if per.delta_sim_singt == 180
+    th = [SOL.th SOL.th+180];
+    th_bs = th;
+    bs = [bs; -bs];
+    br = [br; br];
+    am = [am; am];
+elseif per.delta_sim_singt > 180
+    % lo statore va preso sempre fino a 180 gradi il rotore dipende
+    % dalla sula periodicità specifica.
+    % devo simulare almeno 180deg. se simulo di piu prendo lo statore
+    % fino a 180 e replico. mentre il rotore e magneti prendo quello che
+    % ho simulato. fft va analizzata sulla periodicità specifica della
+    % parte di macchina
+
+    th_tmp = SOL.th - SOL.th(1);
+    idx_180 = find(th_tmp == 180);
+    th_bs   = [SOL.th(1,1:idx_180) SOL.th(1,2:idx_180)+180];
+    th = SOL.th;
+    bs = [SOL.bs(1:idx_180,:); -SOL.bs(2:idx_180,:)];
+    br = SOL.br;
+    am = SOL.am;
 end
 
 nsim    = length(th);
@@ -418,7 +425,7 @@ switch method
 
         for ii=1:nS
             for dd=1:2
-                x = th;
+                x = th_bs;
                 y = bs(:,index(ii));
                 % detection of the main/quadrature flux density axis
                 ang = angle(y);
@@ -431,7 +438,7 @@ switch method
                     y = imag(y);
                 end
                 [major,minor] = minorLoopDetection(x,y);
-             
+                
                 if ~isempty(major.y)
                     dt = (major.x(2)-major.x(1))*(pi/180)/(2*pi*f0);
                     dB = diff([major.y major.y(1)]);
@@ -514,11 +521,13 @@ switch method
 
         psh = psh.*vol.*rhoS;
         prh = prh.*vol.*rhoR;
-
+        
+        % Bs nsim
+        nsim_bs = length(th_bs);
 
         % eddy current (harmonic decomposition)
-        bsx = abs(fft(real(bs)))*2/nsim;
-        bsy = abs(fft(imag(bs)))*2/nsim;
+        bsx = abs(fft(real(bs)))*2/nsim_bs;
+        bsy = abs(fft(imag(bs)))*2/nsim_bs;
         brx = abs(fft(real(br)))*2/nsim;
         bry = abs(fft(imag(br)))*2/nsim;
         Bs = (bsx.^2+bsy.^2).^0.5;
@@ -527,14 +536,20 @@ switch method
         freq = (0:1:(nsim-1))*f0;   % frequency associated to each harmonic component
         freq(floor(nsim/2):end) = 0;
         freq = repmat(freq.',1,EleNo);
-        vol  = repmat(vol,nsim,1);
+        vol_r  = repmat(vol,nsim,1);
+
+        % Bs frequency
+        freq_bs = (0:1:(nsim_bs-1))*f0;   % frequency associated to each harmonic component
+        freq_bs(floor(nsim_bs/2):end) = 0;
+        freq_bs = repmat(freq_bs.',1,EleNo);
+        vol_bs  = repmat(vol,nsim_bs,1);
 
         index = 1:1:EleNo;
-        psc = (mat.Stator.ke*freq(:,index).^2.*Bs(:,index).^2)*mat.Stator.kgm3.*vol(:,index);
+        psc = (mat.Stator.ke*freq_bs(:,index).^2.*Bs(:,index).^2)*mat.Stator.kgm3.*vol_bs(:,index);
         psc = sum(psc,1);
 
         index = 1:1:EleNo;
-        prc = (mat.Rotor.ke*freq(:,index).^2.*Br(:,index).^2)*mat.Rotor.kgm3.*vol(:,index);
+        prc = (mat.Rotor.ke*freq(:,index).^2.*Br(:,index).^2)*mat.Rotor.kgm3.*vol_r(:,index);
         prc = sum(prc,1);
 
         % permanent magnet (as FEMM)
@@ -792,6 +807,7 @@ SOL.ppm_noRFno3D  = ppm_noRFno3D;
 SOL.ppm_PM        = ppm_PM;
 SOL.freq  = freq;
 % SOL.bs    = bs;
+% SOL.th_bs = th_bs;
 % SOL.br    = br;
 % SOL.am    = am;
 SOL.Jm    = Jm;

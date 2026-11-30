@@ -30,6 +30,7 @@ condNumber    = dataSet.SlotConductorNumber;
 condBottomGap = dataSet.SlotConductorBottomGap;
 
 % draw stator model (from GUI_APP_DrawMachine)
+[dataSet,geo,per,mat,flag] = back_compatibility(dataSet,[],[],0)
 [~, ~, geo,per,mat] = data0(dataSet);
 [geo,~,mat] = interpretRQ(geo.RQ,geo,mat);
 geo.x0 = geo.r/cos(pi/2/geo.p);

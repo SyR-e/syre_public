@@ -12,7 +12,7 @@
 %    See the License for the specific language governing permissions and
 %    limitations under the License.
 
-function plot_ironLoss_geometry(geo,per,mat,out,pathname)
+function plot_ironLoss_geometry(geo,per,mat,out,pathname,SOL)
 
 SOL = evalIronLossFEMM(geo,per,mat,out.SOL,2);
 

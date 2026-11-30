@@ -30,6 +30,7 @@ load([pathname filename]);
 dataSet.EvalSpeed = dataIn.EvalSpeed;
 dataSet.MeshStructuralPDE = dataIn.MeshStructuralPDE;
 dataSet.XFEMMsimulation = dataIn.XFEMMsimulation;
+dataSet.FEMMversion = dataIn.FEMMversion;
 
 materialCodes;
 
@@ -74,6 +75,7 @@ else
 end
 
 geo.XFEMMsimulation = dataSet.XFEMMsimulation;
+geo.FEMMversion = dataIn.FEMMversion;
 
 % if ~custom
 %     if dataIn.Qs == 6*dataIn.NumOfSlots*dataIn.NumOfPolePairs*dataSet.Num3PhaseCircuit

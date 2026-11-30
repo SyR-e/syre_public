@@ -326,26 +326,64 @@ yc2 = yp5;
 [a2,b2,c2] = retta_per_2pti(xp5(end),yp5(end),xp6,yp6);
 [xc3,yc3] = intersezione_tra_rette(0,1,-(wb+wp/2),a2,b2,c2);
 
-% if round(hb,2) >= round(xp6-xp3,2)
-if hb >= (xp6-xp4(end))
-    hb = round(xp6-xp3,2);
-    yc4 = min(wb+wp/2,yp3);
-    [a1,b1,c1] = retta_per_2pti(xp3,yp3,xp4(1),yp4(1));
+% % if round(hb,2) >= round(xp6-xp3,2)
+% if hb >= (xp6-xp4(end))
+%     hb = round(xp6-xp3,2);
+%     yc4 = min(wb+wp/2,yp3);
+%     [a1,b1,c1] = retta_per_2pti(xp3,yp3,xp4(1),yp4(1));
+%     xc4 = (-b1*yc4-c1)/a1;
+% 
+%     xc1 = xp4;
+%     yc1 = yp4;
+% else%if hb < (xp5(1)-xp4(end))
+%     % if hb > (xp6-xp4(end))
+%     %     hb = (xp6-xp4(end));
+%     % end
+%     % hb = max(hb,xp6-xp4(end));
+%     xc4 = xc3 - hb;
+%     yc4 = min(wb+wp/2,xc4*tan(theta)-MinTol);
+% 
+%     xc1 = xc4;
+%     yc1 = yp4(end);
+% end
+
+
+
+
+% Coil height check
+% hpb geometrica, indipendente dai punti modificati dai raccordi
+hpb_geom = xp6 - ry;
+
+% Tolleranza geometrica
+tol_h = max(MinTol,1e-6);
+
+if hb >= hpb_geom - tol_h
+    % Bobina a tutta altezza: il bordo inferiore viene fatto
+    % coincidere esattamente con il profilo dello yoke
+    yc4 = min(wb + wp/2,yp3);
+
+    [a1,b1,c1] = retta_per_2pti( ...
+        xp3,yp3,xp4(1),yp4(1));
+
     xc4 = (-b1*yc4-c1)/a1;
 
     xc1 = xp4;
     yc1 = yp4;
-else%if hb < (xp5(1)-xp4(end))
-    % if hb > (xp6-xp4(end))
-    %     hb = (xp6-xp4(end));
-    % end
-    % hb = max(hb,xp6-xp4(end));
+
+    % Evita piccole differenze numeriche tra hb e hpb
+    hb = hpb_geom;
+
+else
+    % Bobina volutamente più bassa del corpo polare
     xc4 = xc3 - hb;
-    yc4 = min(wb+wp/2,xc4*tan(theta)-MinTol);
-    
+    yc4 = min(wb + wp/2,xc4*tan(theta)-MinTol);
+
     xc1 = xc4;
     yc1 = yp4(end);
 end
+
+
+
 
 for ii = 1:1:7
     x_var = sprintf('xp%d',ii);

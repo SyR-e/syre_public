@@ -50,6 +50,14 @@ if(isinf(NumOfRotPosPP))
     end
 end
 
+if size(iOffsetPP)~=size(CurrLoPP)
+    if size(iOffsetPP)==1
+        iOffsetPP=iOffsetPP*size(CurrLoPP);
+    else
+        error('Wrong current offset dimension.')
+    end
+end
+
 if(flagCharger)
     CurrLoPP = CurrLoPP(1)*ones(1,length(dataIn.CustomCurrentRotorPos));
     GammaPP = GammaPP(1)*ones(1,length(dataIn.CustomCurrentRotorPos));
@@ -67,11 +75,24 @@ n3ph              = dataIn.Num3PhaseCircuit;
 
 geo.XFEMMsimulation = dataIn.XFEMMsimulation;
 geo.mesh_kpm        = dataIn.mesh_kpm;
+geo.FEMMversion     = dataIn.FEMMversion;
 
 per.EvalSpeed = dataIn.EvalSpeed;
 EvalSpeed = per.EvalSpeed*ones(size(CurrLoPP));
 
 clc;
+
+% check AngularSpanPP is the recommended value in iron loss simulations
+if strcmp(dataIn.EvalType,'singtIron') || strcmp(dataIn.EvalType,'singmIron')
+    if exist('calcAngSpanIronLossSyre.m','file')
+        [ANGULAR_SPAN_PP,~] = calcAngSpanIronLossSyre(dataIn.NumOfStatorSlots,dataIn.NumOfPolePairs);
+        if ANGULAR_SPAN_PP ~= dataIn.AngularSpanPP
+            warning('Input value of rotor angular excursion is %d[elt deg] but the recommended value for this motor configuration is %d[elt deg]. Iron and PM loss results may be inaccurate.',dataIn.AngularSpanPP,ANGULAR_SPAN_PP);
+        end
+    end
+end
+
+
 
 if nargin()==1
     flagSave = 2;
@@ -519,7 +540,7 @@ for ii = 1:nSim
             case 'singtIron'
                 plot_singtIron(geo,out,newDir,filemot);
                 if exist('plot_ironLoss_geometry.m','file')
-                    plot_ironLoss_geometry(geo,per,mat,out,newDir);
+                    plot_ironLoss_geometry(geo,per,mat,out,newDir,out.SOL);
                 end
         end
     end
@@ -697,18 +718,20 @@ if nSim>1
                 fd(ii) = output{ii}.fd;
                 fq(ii) = output{ii}.fq;
             end
-        end
-        
-        T(ii) = output{ii}.T;
-        
-        dTpu(ii) = output{ii}.dTpu;
-        dTpp(ii) = output{ii}.dTpp;
 
-        if isfield(output{ii},'if')
-            ir(ii) = output{ii}.if;
-            fr(ii) = output{ii}.ff;
+            T(ii) = output{ii}.T;
+
+            dTpu(ii) = output{ii}.dTpu;
+            dTpp(ii) = output{ii}.dTpp;
+
+            if isfield(output{ii},'if')
+                ir(ii) = output{ii}.if;
+                fr(ii) = output{ii}.ff;
+            end
+            OUT(ii) = output{ii};
         end
-        OUT(ii) = output{ii};
+
+
     
         %dirPower = [pathname resFolder filemot(1:end-4) '_singT - ' int2str(dataIn.tempPP) 'deg\'];
         if flagSave~=0

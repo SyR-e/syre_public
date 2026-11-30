@@ -39,7 +39,7 @@ answer=inputdlg(prompt,name,numlines,defaultanswer);
 mat.MatName   = MatName;
 mat.sigma_max = eval(answer{1});
 mat.kgm3      = eval(answer{2});
-mat.E         = eval(answer{7});
+mat.E         = eval(answer{3});
 
 load(libName)
 ind=length(MatList);

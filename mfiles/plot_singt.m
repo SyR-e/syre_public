@@ -15,10 +15,11 @@
 function plot_singt(out,delta_sim_singt,newDir,filemot)
 % single working point has been simulated
 
-if delta_sim_singt<=360
+if mod(360, delta_sim_singt) == 0
     nRep = 360/delta_sim_singt; % number of repetition needed
 else
     nRep = 1;
+    % fprintf('Plotting simulated electric angle: %.6g[elt deg]\n', delta_sim_singt-dth);
 end
 
 T  = repmat(out.SOL.T,1,nRep);    % last point added for plot
@@ -64,83 +65,31 @@ for ii = 1:height(out.SOL.fa)
 end
 
 
-
-
-
-
-
-
-
-% T  = [repmat(out.SOL.T,1,nRep) out.SOL.T(1)];    % last point added for plot
-% fd = [repmat(out.SOL.fd,1,nRep) out.SOL.fd(1)];  % last point added for plot
-% fq = [repmat(out.SOL.fq,1,nRep) out.SOL.fq(1)];  % last point added for plot
-% id = [repmat(out.SOL.id,1,nRep) out.SOL.id(1)];  % last point added for plot
-% iq = [repmat(out.SOL.iq,1,nRep) out.SOL.iq(1)];  % last point added for plot
-
-% T  = repmat(out.SOL.T,1,nRep);    % last point added for plot
-% fd = repmat(out.SOL.fd,1,nRep) ;  % last point added for plot
-% fq = repmat(out.SOL.fq,1,nRep) ;  % last point added for plot
-% for ii = 1:height(out.SOL.fa)
-% 
-%     id = repmat(out.SOL.id,1,nRep) ;  % last point added for plot
-%     iq = repmat(out.SOL.iq,1,nRep) ;  % last point added for plot
-% 
-%     if isfield(out.SOL,'ia')
-%         if nRep==1
-%             ia(ii,:) = out.SOL.ia(ii,:);
-%             ib(ii,:) = out.SOL.ib(ii,:) ;
-%             ic(ii,:) = out.SOL.ic(ii,:);
-% 
-%             fa(ii,:) = out.SOL.fa(ii,:);
-%             fb(ii,:) = out.SOL.fb(ii,:);
-%             fc(ii,:) = out.SOL.fc(ii,:);
-%         else
-%             iph = phaseQuantityDecoding(out.SOL.ia(ii,:),out.SOL.ib(ii,:),out.SOL.ic(ii,:),delta_sim_singt);
-%             ia(ii,:) = iph.a;
-%             ib(ii,:) = iph.b ;
-%             ic(ii,:) = iph.c ;
-% 
-%             fph = phaseQuantityDecoding(out.SOL.fa(ii,:),out.SOL.fb(ii,:),out.SOL.fc(ii,:),delta_sim_singt);
-%             fa(ii,:) = fph.a ;
-%             fb(ii,:) = fph.b ;
-%             fc(ii,:) = fph.c ;
-%         end
-%     else
-%         ia = NaN;
-%         ib = NaN;
-%         ic = NaN;
-%         fa = NaN;
-%         fb = NaN;
-%         fc = NaN;         
-% 
-%         end
-% 
-% 
-% end
-
-
-
-
-
-
-
-
-
-T  = [repmat(out.SOL.T,1,nRep) out.SOL.T(1)];    % last point added for plot
-fd = [repmat(out.SOL.fd,1,nRep) out.SOL.fd(1)];  % last point added for plot
-fq = [repmat(out.SOL.fq,1,nRep) out.SOL.fq(1)];  % last point added for plot
-id = [repmat(out.SOL.id,1,nRep) out.SOL.id(1)];  % last point added for plot
-iq = [repmat(out.SOL.iq,1,nRep) out.SOL.iq(1)];  % last point added for plot
+if nRep==1
+    T  = [repmat(out.SOL.T,1,nRep) ];
+    fd = [repmat(out.SOL.fd,1,nRep)];
+    fq = [repmat(out.SOL.fq,1,nRep)];
+    id = [repmat(out.SOL.id,1,nRep)];
+    iq = [repmat(out.SOL.iq,1,nRep)];
+else
+    % the initial point is added only in the case of simulation that
+    % includes angles submultiple of 360elDeg -> nRep >1
+    T  = [repmat(out.SOL.T,1,nRep)  out.SOL.T(1)];   % last point added for plot
+    fd = [repmat(out.SOL.fd,1,nRep) out.SOL.fd(1)];  % last point added for plot
+    fq = [repmat(out.SOL.fq,1,nRep) out.SOL.fq(1)];  % last point added for plot
+    id = [repmat(out.SOL.id,1,nRep) out.SOL.id(1)];  % last point added for plot
+    iq = [repmat(out.SOL.iq,1,nRep) out.SOL.iq(1)];  % last point added for plot
+end
 
 if isfield(out.SOL,'ia')
     if nRep==1
-        ia = [out.SOL.ia out.SOL.ia(:,1)];
-        ib = [out.SOL.ib out.SOL.ib(:,1)];
-        ic = [out.SOL.ic out.SOL.ic(:,1)];
+        ia = [out.SOL.ia];
+        ib = [out.SOL.ib];
+        ic = [out.SOL.ic];
 
-        fa = [out.SOL.fa out.SOL.fa(:,1)];
-        fb = [out.SOL.fb out.SOL.fb(:,1)];       
-        fc = [out.SOL.fc out.SOL.fc(:,1)];
+        fa = [out.SOL.fa];
+        fb = [out.SOL.fb];
+        fc = [out.SOL.fc];
     else
         iph = phaseQuantityDecoding(out.SOL.ia,out.SOL.ib,out.SOL.ic,delta_sim_singt);
         ia = [iph.a iph.a(:,1)];

@@ -8,12 +8,15 @@ clc
 
 mot = load([pathname filename]);
 
+[mot.dataSet,mot.geo,mot.per,mot.mat,~] = back_compatibility(mot.dataSet,mot.geo,mot.per,0);
+
 answer = inputdlg('Number of workers?','Setup',1,{'8'});
 numWorker = eval(answer{1});
 
 % numWorker = 16;
 
 solver = 'XFEMM';
+solver = 'FEMM 5.0';
 
 setup.filename  = filename;
 setup.pathname  = pathname;
@@ -88,12 +91,19 @@ logMessage(logfile,['Parallel pool enabled with ' int2str(numWorker) ' workers']
 
 if strcmp(solver,'FEMM')
     mot.dataSet.XFEMMsimulation = 0;
+    mot.dataSet.FEMMversion = '4.2';
 elseif strcmp(solver,'XFEMM')
     mot.dataSet.XFEMMsimulation = 1;
+    mot.dataSet.FEMMversion = '5.0';
+elseif strcmp(solver,'FEMM 5.0')
+    mot.dataSet.XFEMMsimulation = 0;
+    mot.dataSet.FEMMversion = '5.0';
 else
     error('wrong solver setup')
 end
 
+
+changeFEMMversion(mot.dataSet.FEMMversion);
 
 %% flux map test
 

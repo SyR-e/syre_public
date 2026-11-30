@@ -79,7 +79,7 @@ else
                
         % dataSet.RotorConductorFillingFactor = map.win.kcuf;
         % dataSet.FieldTurns                  = map.win.Nf;
-        % dataSet.FieldCurrent                = map.per.if;
+        dataSet.FieldCurrent                = interp2(map.xx,map.bb,map.ir,x,b);
     else
         for ii=1:dataSet.NumOfLayers
             for mm=1:m

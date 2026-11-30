@@ -72,10 +72,13 @@ end
 
 %% axis limit
 tmp=max(max(abs(Bg(:,2:end))));
+% tmp = 2.2;
 set(hax(1),'Ylim',tmp*[-1 1]);
 tmp=max(max(abs(Bt(:,2:end))));
+% tmp = 2.2;
 set(hax(2),'Ylim',tmp*[-1 1]);
 tmp=max(max(abs(By(:,2:end))));
+% tmp = 2.2;
 set(hax(3),'Ylim',tmp*[-1 1]);
 
 

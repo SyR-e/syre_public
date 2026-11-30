@@ -383,10 +383,11 @@ for ii=1:nlay
         xC01k(ii) = real(xTmp(1));
         yC01k(ii) = real(yTmp(1));
         [xC1k(ii),yC1k(ii)] = proiezione_punto_retta(a1,b1,c1,xC01k(ii),yC01k(ii));
-        [a10,b10,c10] = retta_per_2pti(xC01k(ii),yC01k(ii),0,0);
-        [xTmp,yTmp] = calc_int_retta_circ_gen(0,0,r-pontT(ii)-hs,a10,b10,c10);
-        xC2k(ii) = real(xTmp(1));
-        yC2k(ii) = real(yTmp(1));
+        % C2k: radial projection of C01k on the circle r-pontT-hs
+        % (avoids the platform-dependent order of roots() for +/- solutions)
+        rTmp = (r-pontT(ii)-hs)/abs(xC01k(ii)+1j*yC01k(ii));
+        xC2k(ii) = xC01k(ii)*rTmp;
+        yC2k(ii) = yC01k(ii)*rTmp;
         % Outer side
         [a2,b2,c2] = retta_per_2pti(XpBar2(ii),YpBar2(ii),xxD2k(ii),yyD2k(ii));
         [a2p,b2p,c2p] = calc_retta_offset(a2,b2,c2,-RotorFilletTan2(ii));
@@ -394,10 +395,10 @@ for ii=1:nlay
         xC02k(ii) = real(xTmp(1));
         yC02k(ii) = real(yTmp(1));
         [xC4k(ii),yC4k(ii)] = proiezione_punto_retta(a2,b2,c2,xC02k(ii),yC02k(ii));
-        [a20,b20,c20] = retta_per_2pti(xC02k(ii),yC02k(ii),0,0);
-        [xTmp,yTmp] = calc_int_retta_circ_gen(0,0,r-pontT(ii)-hs,a20,b20,c20);
-        xC3k(ii) = real(xTmp(1));
-        yC3k(ii) = real(yTmp(1));
+        % C3k: radial projection of C02k on the circle r-pontT-hs
+        rTmp = (r-pontT(ii)-hs)/abs(xC02k(ii)+1j*yC02k(ii));
+        xC3k(ii) = xC02k(ii)*rTmp;
+        yC3k(ii) = yC02k(ii)*rTmp;
 
 
         %constraint on the inferior arc
@@ -410,10 +411,9 @@ for ii=1:nlay
             xC02k(ii) = real(xTmp(1));
             yC02k(ii) = real(yTmp(1));
             [xC4k(ii),yC4k(ii)] = proiezione_punto_retta(a2,b2,c2,xC02k(ii),yC02k(ii));
-            [a20,b20,c20] = retta_per_2pti(xC02k(ii),yC02k(ii),0,0);
-            [xTmp,yTmp] = calc_int_retta_circ_gen(0,0,r-pontT(ii)-hs,a20,b20,c20);
-            xC3k(ii) = real(xTmp(1));
-            yC3k(ii) = real(yTmp(1));
+            rTmp = (r-pontT(ii)-hs)/abs(xC02k(ii)+1j*yC02k(ii));
+            xC3k(ii) = xC02k(ii)*rTmp;
+            yC3k(ii) = yC02k(ii)*rTmp;
         end
     end
 end

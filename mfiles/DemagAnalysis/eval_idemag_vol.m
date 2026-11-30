@@ -50,7 +50,8 @@ else
     setup.pathname = temp.currentpathname;
     setup.tempVect = temp.tempPP;
     setup.XFEMMsimulation = temp.XFEMMsimulation;
-    setup.figFlag  = 1;
+    setup.FEMMversion = temp.FEMMversion;
+    setup.figFlag  = 0;
     
     
     load([setup.pathname setup.filename]);
@@ -58,6 +59,7 @@ else
     dataSet.axisType = temp.axisType;
     dataSet.tempPP   = setup.tempVect;
     dataSet.XFEMMsimulation = setup.XFEMMsimulation;
+    dataSet.FEMMversion = setup.FEMMversion;
     clear temp
 
     if ~isfield(dataSet,'axisType')
@@ -92,6 +94,7 @@ per.nsim_singt      = dataSet.NumOfRotPosPP;
 per.delta_sim_singt = dataSet.AngularSpanPP;
 per.tempPP          = tempVect;
 geo.XFEMMsimulation = dataSet.XFEMMsimulation;
+geo.FEMMversion     = dataSet.FEMMversion;
 
 outFolder = [filename(1:end-4) '_results\FEA results\'];
 outFolder = checkPathSyntax(outFolder);
@@ -267,16 +270,16 @@ disp('FEMM simulations done!')
 
 figure()
 figSetting();
-xlabel('$\theta_{PM}$ [$^\circ$C]')
-ylabel('$I_{demag}$ [A]')
+xlabel('$\theta_{PM}$ ($^\circ$C)')
+ylabel('$I_{demag}$ (A)')
 plot(tempVect,IdemagVect,'-ro');
 title('Demagnetization limit @ 1\%')
 saveas(gcf,[resFolder 'Demagnetization limit.fig'])
 
 figure()
 figSetting();
-xlabel('$\theta_{PM}$ [$^\circ C$]')
-ylabel('PM demag [$\%$]')
+xlabel('$\theta_{PM}$ ($^\circ C$)')
+ylabel('PM demag ($\%$)')
 plot(tempVect,dPMdemagVect,'-ko');
 plot(tempVect,dPMtarget*ones(size(tempVect)),'-g','DisplayName','Target')
 plot(tempVect,dPMtarget*(1+tolPU)*ones(size(tempVect)),'-r','DisplayName','Target','HandleVisibility','off')
@@ -286,8 +289,8 @@ saveas(gcf,[resFolder 'Demagnetization limit vol.fig'])
 
 figure()
 figSetting();
-xlabel('$\theta_{PM}$ [$^\circ$C]')
-ylabel('$B_{min}$ [T]')
+xlabel('$\theta_{PM}$ ($^\circ$C)')
+ylabel('$B_{min}$ (T)')
 plot(tempVect,BminVect,'-o','DisplayName','$B_{min}$');
 plot(tempVect,interp1(mat.LayerMag.temp.temp,mat.LayerMag.temp.Bd,tempVect),'-','DisplayName','$B_d$')
 plot(tempVect,interp1(mat.LayerMag.temp.temp,mat.LayerMag.temp.Br,tempVect),'-','DisplayName','$B_r$')

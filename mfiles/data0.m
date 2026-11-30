@@ -36,6 +36,8 @@ mat = assign_mat_prop(dataIn);
 geo.XFEMMsimulation = dataIn.XFEMMsimulation;
 geo.XFEMMcreation   = dataIn.XFEMMcreation;
 
+geo.FEMMversion = dataIn.FEMMversion;
+
 % main performance target
 per.Loss = dataIn.AdmiJouleLosses;            % admitted Joule loss [W]
 per.tempcu = dataIn.TargetCopperTemp;         % Target Copper Temperature [C]

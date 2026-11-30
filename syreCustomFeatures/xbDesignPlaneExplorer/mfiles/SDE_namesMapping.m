@@ -16,7 +16,7 @@ function [map2gui,gui2map] = SDE_namesMapping()
 
 
 names = [
-  "A"             , "Linear current density - maximum (A/m)";
+  "A"             , "Linear current density - design point (A/m)";
   "AHWC"          , "Linear current density - ASC from base speed (A/m)";
   "Abar"          , "Flux barriers cross-section (mm2)";
   "Ach"           , "Linear current density - characteristic (A/m)";
@@ -26,9 +26,9 @@ names = [
   "Ar"            , "Shaft radius (mm)";
   "ArLim"         , "Maximum shaft radius (mm)";
   "Aslots"        , "Slots cross-section area (mm2)";
-  "Bmin0"         , "Demagnetization @ max current - minimum flux density (T)";
-  "BminHWC"       , "Demagnetization @ base speed - minimum flux density (T)";
-  "BminUGO"       , "Demagnetization @ UGO speed - minimum flux densisy (T)";
+  "Bmin0"         , "Demagnetization @ desing current - minimum flux density (T)";
+  "BminHWC"       , "Demagnetization @ ASC from base speed - minimum flux density (T)";
+  "BminUGO"       , "Demagnetization @ ASC from UGO speed - minimum flux densisy (T)";
   "BrAvg"         , "Average PM flux density (T)";
   "BrMax"         , "Maximum PM flux density (T)";
   "BrMin"         , "Minimum PM flux density (T)";
@@ -42,7 +42,7 @@ names = [
   "Lspu"          , "Inductance - slot leakage (pu)";
   "MaxDef"        , "Structural - maximum airgap deformation (mm)";
   "MaxStress"     , "Structural - maximum stress (MPa)";
-  "NsI0"          , "Normalized maximum current (A turns)";
+  "NsI0"          , "Normalized design current (A turns)";
   "NsIHWC"        , "Normalized ASC current from base speed (A turns)";
   "NsIUGO"        , "Normalized ASC current from UGO speed (A turns)";
   "NsIch"         , "Normalized characteristic current (A turns)";
@@ -57,9 +57,9 @@ names = [
   "agclear"       , "Structural - airgap at maximum speed (mm)";
   "bRaw"          , "FEAfix - b points";
   "bb"            , "b";
-  "dPM0"          , "Demagnetization @ max current - demagnetized PM volume (pu)";
-  "dPMHWC"        , "Demagnetization @ base speed - demagnetized PM volume (pu)";
-  "dPMUGO"        , "Demagnetization @ UGO speed - demagnetized PM volume (pu)";
+  "dPM0"          , "Demagnetization @ design current - demagnetized PM volume (pu)";
+  "dPMHWC"        , "Demagnetization @ ASC from base speed - demagnetized PM volume (pu)";
+  "dPMUGO"        , "Demagnetization @ ASC from UGO speed - demagnetized PM volume (pu)";
   "dTempCu"       , "Steady-state temperature difference between copper and outer diameter (C)";
   "dg"            , "FEAfix - gamma correction factor (deg)";
   "dx"            , "geometry - dx parameter";
@@ -67,12 +67,12 @@ names = [
   "fUGOpu"        , "UGO-base speed ratio";
   "fd"            , "Flux linkage - d-axis component (Vs)";
   "fq"            , "Flux linkage - q-axis component (Vs)";
-  "gamma"         , "Current angle (deg)";
+  "gamma"         , "Current phase angle (deg)";
   "hc"            , "geometry - hc parameter";
   "hcMin"         , "minimum barrier thickness (mm)";
   "hc_pu"         , "geometry - hc_pu parameter";
-  "i0"            , "Maximum current (A)";
-  "iAmp"          , "Current amplitude (A)";
+  "i0"            , "Design current (A)";
+  "iAmp"          , "Design current amplitude (A)";
   "iHWC"          , "ASC current from base speed (A)";
   "iUGO"          , "ASC current from UGO speed (A)";
   "ich"           , "Characteristic current (A)";

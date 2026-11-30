@@ -27,8 +27,18 @@ function [geo,mat] = draw_motor_in_FEMM(geo,mat,pathname,filename)
 
 flag_xfemm = geo.XFEMMcreation;
 
+if strcmp(geo.FEMMversion,'5.0')
+    debugFEMM5 = 1;
+else
+    debugFEMM5 = 0;
+end
+
 if ~flag_xfemm
-    openfemm(1);
+    if debugFEMM5
+        openfemm(1,48016);
+    else
+        openfemm(1);
+    end
     FEMM_initialize(geo,mat);
 else
     FemmProblem = XFEMM_initialize(geo,mat);

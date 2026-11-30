@@ -30,6 +30,7 @@ if isfield(dataIn,'flagFEAfix')
     flagSave   = 0;
     RQ         = dataIn.RQ;
     dataIn.XFEMMsimulation = geo.XFEMMsimulation;
+    dataIn.FEMMversion = geo.FEMMversion;
 else
     flagFEAfix = 0;
 end
@@ -106,6 +107,7 @@ else
 end
 
 geo.XFEMMsimulation = dataIn.XFEMMsimulation;
+geo.FEMMversion = dataIn.FEMMversion;
 
 maxIter = 10; % Max iteration for each SC calculation
 count = 0;

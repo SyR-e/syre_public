@@ -34,7 +34,7 @@ if ((nargin()==0)||(nargin()==1))
     defaultAns = {'1','1'};
     answer = inputdlg(prompt, dlgTitle, 1, defaultAns);
     nL = round(str2double(answer{1}));
-    nT = round(str2double(answer{1}));
+    nT = round(str2double(answer{2}));
     debug = 1;
 end
 

@@ -21,12 +21,33 @@ copyfile(filename,[dirName 'slot_0.fem'])
 
 load([filename(1:end-4) '.mat'],'slot');
 
+if strcmp(geo.FEMMversion,'5.0')
+    debugFEMM5 = 1;
+else
+    debugFEMM5 = 0;
+end
+
+tmp = getCurrentWorker;
+if isempty(tmp)
+    tmp=48016;
+else
+    tmp = tmp.ProcessId;
+end
+
+tmpPort = tmp;
+
+
 nCond = slot.nCond;
 
 iRef = per.i0;
 
 if ~geo.XFEMMsimulation
-    openfemm(1)
+    if debugFEMM5
+        openfemm(1,tmpPort);
+        femmselect(tmpPort);
+    else
+        openfemm(1)
+    end
     opendocument([dirName 'slot_0.fem']);
 else
     FemmProblem = loadfemmfile(checkPathSyntax([dirName 'slot_0.fem']));
@@ -95,7 +116,11 @@ out.Q = Qtmp;
 if ~geo.XFEMMsimulation
     mo_close;
     mi_close;
-    closefemm;
+    if debugFEMM5
+        closefemm(tmpPort)
+    else
+        closefemm;
+    end
 end
 
 

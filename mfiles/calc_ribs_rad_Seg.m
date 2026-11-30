@@ -186,7 +186,11 @@ for ii=1:nlay
     end
     
     A_PM(ii) = Ae+Ai;
-    rG_PM(ii) = (Ae*re+Ai*ri)/(Ae+Ai);
+    if (Ae+Ai)~=0
+        rG_PM(ii) = (Ae*re+Ai*ri)/(Ae+Ai);
+    else
+        rG_PM(ii) = 0;
+    end
 end
 
 A_Fe_hang = cumsum(A_Fe);
