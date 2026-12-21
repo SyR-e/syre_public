@@ -1336,6 +1336,13 @@ if ~isfield(dataSet,'FEMMversion')
     flag = 1;
 end
 
+if ~isfield(dataSet,'RadRibMinSet')
+    dataSet.RadRibMinSet = 0;
+    if Dflag
+        disp('2026 12 18 - added minimum radial rib flag set')
+    end
+end
+
 %% remove old fields of dataSet
 flagClear = 0;
 if isfield(dataSet,'BarFillFac')

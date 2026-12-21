@@ -29,7 +29,8 @@ outputFolder = [path_i filename(1:end-4) '_results\MMM results\TwMap_\IsoTorque'
 
 Vs_lim     = motorModel.data.Vdc/sqrt(3);       % Peak Stator Voltage Limit, (Vpk)
 Is_lim     = motorModel.data.i0;                % Peak Stator Current Limit, (Apk)
-If_lim     = motorModel.data.if0;  % Rotor Current Limit, (A)
+Vf_lim     = motorModel.data.Vr;                % Rotor Voltage Limit, (V)
+If_lim     = motorModel.data.if0;               % Rotor Current Limit, (A)
 nm_min     = TwData.nmin;
 nm_lim     = TwData.nmax;                             % Speed Limit, (rpm)
 Tm_min     = TwData.Tmin;
@@ -70,6 +71,7 @@ Np_res  = 256;      % Maps Resolution (128 (~2 mins) - 256 (~5 mins)  - 512 (~45
 
 TnSetup = motorModel.TnSetup;
 IronLossFlag = TnSetup.IronLossFlag;
+MechLoss = TwData.MechLoss;
 
 tit = TnSetup.Control;
 
@@ -119,9 +121,18 @@ Ir_new = linspace(min(Ir_vct_ref),max(Ir_vct_ref),Np_res/3);
 Is          = hypot(Id,Iq);
 As          = atan2d(Iq,Id);
 
-FD_GI     = griddedInterpolant({Iq_vct_ref,Id_vct_ref,Ir_vct_ref},Fd,"spline");
-FQ_GI     = griddedInterpolant({Iq_vct_ref,Id_vct_ref,Ir_vct_ref},Fq,"spline");
-FF_GI     = griddedInterpolant({Iq_vct_ref,Id_vct_ref,Ir_vct_ref},Fr,"spline");
+% Spline interpolation spreads missing experimental samples through the map.
+% Keep the existing spline behavior for complete maps, and preserve the
+% measured domain with local linear interpolation for incomplete maps.
+magneticMethod = 'spline';
+magneticExtrapolation = 'spline';
+if any(~isfinite(Fd(:))) || any(~isfinite(Fq(:)))
+    magneticMethod = 'linear';
+    magneticExtrapolation = 'none';
+end
+FD_GI = griddedInterpolant({Iq_vct_ref,Id_vct_ref,Ir_vct_ref},Fd,magneticMethod,magneticExtrapolation);
+FQ_GI = griddedInterpolant({Iq_vct_ref,Id_vct_ref,Ir_vct_ref},Fq,magneticMethod,magneticExtrapolation);
+FF_GI = griddedInterpolant({Iq_vct_ref,Id_vct_ref,Ir_vct_ref},Fr,magneticMethod,magneticExtrapolation);
 
 Fd = FD_GI({Iq_new,Id_new,Ir_new});
 Fq = FQ_GI({Iq_new,Id_new,Ir_new});
@@ -168,15 +179,40 @@ nm_vct = linspace(nm_min,nm_lim,nm_pts);
 [~,Tm_map_idx]  = meshgrid(nm_vct,1:1:length(Tm_vct));
 N_pnts = numel(nm_map);
 
+Tm_req_map = Tm_map;
+Pmech_map = polyval(MechLoss,abs(nm_map));
+Te_ref_map = Tm_map;
+idx = nm_map ~= 0;
+Te_ref_map(idx) = Tm_map(idx) + Pmech_map(idx) ./ ((pi / 30) * nm_map(idx));
+
 %--------------------------------------------------------------------------
 % Iso Torque
 %--------------------------------------------------------------------------
 disp('Computation of Iso-Torque...')
 Tm_vct = linspace(0,Tm_lim,Tm_pts);
+if any(MechLoss~=0)
+    Tm_vct = linspace(0,max(abs(Te_ref_map(:))),Tm_pts);
+    Tm_work_vct = Tm_vct;
+    Tm_work_idx = 1:length(Tm_vct);
+
+    if any(Te_ref_map(:)<0)
+        Tm_work_vct = [-fliplr(Tm_vct(2:end)) Tm_vct];
+        Tm_work_idx = [length(Tm_vct):-1:2 1:length(Tm_vct)];
+    end
+
+    [nm_map,Tm_map] = meshgrid(nm_vct,Tm_work_vct);
+    Tm_map_idx = repmat(Tm_work_idx',1,nm_pts);
+    Pmech_map = polyval(MechLoss,abs(nm_map));
+end
 for i = 1 : length(Tm_vct)
 
     % Compute IsoTorque
     [~,T_iso] = isosurface(Id,Iq,Ir,Te,Tm_vct(1,i));
+    if isempty(T_iso)
+        % No supported iso-torque surface: the feasibility check below will
+        % mark the corresponding operating points as unavailable (NaN).
+        T_iso = zeros(0,3);
+    end
 
     % Load IsoTorque Currents
     IsoT.Id_vct = T_iso(:,1);
@@ -202,7 +238,11 @@ for i = 1 : length(Tm_vct)
     end
 
     % Save Results
-    torquefilename = ['IsoT_' num2str(round(Tm_vct(i))) '_Nm.mat'];
+    if any(MechLoss~=0)
+        torquefilename = ['IsoT_' num2str(i) '_mech.mat'];
+    else
+        torquefilename = ['IsoT_' num2str(round(Tm_vct(i))) '_Nm.mat'];
+    end
     save([outputFolder '\' torquefilename],'IsoT','-v7.3')
 
     % Print Progress Status
@@ -282,12 +322,20 @@ for j = 1 : size(Tm_map,1)
     Tm_ref = Tm_map(j,1);
 
     % Load IsoTorque Data
-    torquefilename = [outputFolder '\IsoT_' num2str(round(abs(Tm_map(j,1)))) '_Nm.mat'];
+    if any(MechLoss~=0)
+        torquefilename = [outputFolder '\IsoT_' num2str(Tm_map_idx(j,1)) '_mech.mat'];
+    else
+        torquefilename = [outputFolder '\IsoT_' num2str(round(abs(Tm_map(j,1)))) '_Nm.mat'];
+    end
 
     out      = load(torquefilename);
     
     % Set Speeed
     parfor i = 1 : size(Tm_map,2)
+        Psh_iso = [];
+        Pse_iso = [];
+        Prh_iso = [];
+        Pre_iso = [];
         
         idx_min = 0;
         % Select Speed Point
@@ -375,13 +423,13 @@ for j = 1 : size(Tm_map,1)
         
 
         % Overall Losses
-        Plt_iso = Pjs_iso + Pjf_iso + Pis_iso + Pir_iso;
+        Plt_iso = Pjs_iso + Pjf_iso + Pis_iso + Pir_iso + Pmech_map(j,i);
 
         % Power Factor
         pf_iso = cos(atan2(Vsq_iso,Vsd_iso) - atan2(Isq_iso,Isd_iso));
 
         % Compute Acceptable Points
-        range = find((Vs_iso <= Vs_lim) & (Is_iso <= Is_lim) & (abs(IsoT.If_vct) <= If_lim));
+        range = find((Vs_iso <= Vs_lim) & (Is_iso <= Is_lim) & (abs(IsoT.If_vct) <= If_lim) & (abs(Vf_iso) <= Vf_lim));
         if (isempty(range))
             % NaN on Matrix
             % dqf Currents
@@ -534,6 +582,8 @@ for j = 1 : size(Tm_map,1)
     ghs_map(j,:) = ghs_vct;
 end
 
+Pmech_map(ghs_map > 0.5) = NaN;
+
 % Compute Powers
 Pm_map = Tm_map .* ((pi / 30) * nm_map);
 Pm_map(ghs_map > 0.5) = NaN;
@@ -548,6 +598,7 @@ Eff_map(Eff_map > 1) = 1;
 Eff_map(Eff_map < 0) = 0;
 Eff_map(Tm_map == 0) = 0;
 Eff_map(nm_map == 0) = 0;
+Eff_map(ghs_map > 0.5) = NaN; % Preserve unavailable points also at zero speed/torque.
 
 outD.n      = nm_map;
 outD.T      = Tm_map;
@@ -574,6 +625,7 @@ outD.Pfes   = Pfes_map;
 outD.Pfer   = Pfer_map;
 outD.Pjs    = Pjs_map;
 outD.Pjr    = Pjr_map;
+outD.Pmech  = Pmech_map;
 if strcmp(IronLossFlag,'Yes')
     outD.Psh    = Psh_map;
     outD.Pse    = Pse_map;
@@ -587,6 +639,53 @@ outD.Teta_r = Tr_ref;
 Fnan      = ~isnan(Fd_map);
 outD.Tout = Tm_map.*Fnan;
 outD.Pfe  = Pfes_map+Pfer_map;
+
+if any(MechLoss~=0)
+    mapNames = {'Id','Iq','Idm','Iqm','Ir','Vd','Vq','Vr', ...
+        'Fd','Fq','Fr','Pe','Qe','Ploss','Pfes','Pfer','Pjs','Pjr'};
+
+    if strcmp(IronLossFlag,'Yes')
+        mapNames = [mapNames {'Psh','Pse','Prh','Pre'}];
+    end
+
+    for k = 1 : length(mapNames)
+        map_tmp = outD.(mapNames{k});
+        map_new = nan(size(Te_ref_map));
+
+        for i = 1 : length(nm_vct)
+            map_new(:,i) = interp1(Tm_map(:,i),map_tmp(:,i),Te_ref_map(:,i),'linear',NaN);
+        end
+
+        outD.(mapNames{k}) = map_new;
+    end
+
+    outD.T = Tm_req_map;
+    outD.n = repmat(nm_vct,size(Tm_req_map,1),1);
+    valid = isfinite(outD.Id);
+
+    outD.P = outD.T .* ((pi / 30) * outD.n);
+    outD.P(~valid) = NaN;
+
+    outD.Pmech = polyval(MechLoss,abs(outD.n));
+    outD.Pmech(~valid) = NaN;
+
+    outD.Io = hypot(outD.Id,outD.Iq);
+    outD.Vo = hypot(outD.Vd,outD.Vq);
+    outD.PF = abs(cosd(atan2d(outD.Qe,outD.Pe)));
+    outD.Pfe = outD.Pfes+outD.Pfer;
+    outD.Tout = outD.T.*valid;
+
+    outD.eff = outD.P ./ (outD.Pe + outD.Pjr);
+    idx = outD.T < 0;
+    outD.eff(idx) = abs(outD.Pe(idx)) ./ ...
+        (abs(outD.P(idx)) + abs(outD.Pjr(idx)));
+
+    outD.eff(outD.eff > 1) = 1;
+    outD.eff(outD.eff < 0) = 0;
+    outD.eff(outD.T == 0) = 0;
+    outD.eff(outD.n == 0) = 0;
+    outD.eff(~valid) = NaN;
+end
 
 % % Output data
 % emName = 'EffyMap';

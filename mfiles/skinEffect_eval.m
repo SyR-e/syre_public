@@ -164,7 +164,7 @@ if nR==1
     % single current level
     figure()
     figSetting()
-    xlabel('$f$ [Hz]')
+    xlabel('$f$ (Hz)')
     ylabel('$k_{AC}=\frac{R_{AC}}{R_{DC}}$');
     plot(results.f,results.k,'-bo')
     saveas(gcf,[resFolder 'skinEffectFactor.fig']);
@@ -173,17 +173,17 @@ else
     figSetting()
     view(3)
     surf(results.f,results.T,results.k)
-    xlabel('$f$ [Hz]')
-    ylabel('$\Theta_{Cu}$ [$^\circ$C]')
+    xlabel('$f$ (Hz)')
+    ylabel('$\Theta_{Cu}$ ($^\circ$C)')
     zlabel('$k_{AC}=\frac{R_{AC}}{R_{DC}}$');
     saveas(gcf,[resFolder 'skinEffectFactor3D.fig']);
 
     figure()
     figSetting()
-    xlabel('$f$ [Hz]')
+    xlabel('$f$ (Hz)')
     ylabel('$k_{AC}=\frac{R_{AC}}{R_{DC}}$');
     for ii=1:size(results.T,1)
-        plot(results.f(ii,:),results.k(ii,:),'-o','DisplayName',['$\Theta_{PM}=' num2str(results.T(ii,1)) '^\circ$C'])
+        plot(results.f(ii,:),results.k(ii,:),'-o','DisplayName',['$\Theta_{Cu}=' num2str(results.T(ii,1)) '^\circ$C'])
     end
     legend('show','Location','northwest')
     saveas(gcf,[resFolder 'skinEffectFactor.fig']);

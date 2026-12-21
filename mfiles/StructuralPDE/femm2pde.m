@@ -79,6 +79,8 @@ end
 % additional data
 if ~isfield(mat.Rotor,'E')
     E = [];
+elseif isnan(mat.Rotor.E)
+    E = [];
 else
     E = mat.Rotor.E*1e9;
 end

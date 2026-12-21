@@ -58,9 +58,9 @@ end
 if dataSet.custom
     if isequal(button,'Yes')
         [geo,mat] = draw_motor_in_FEMM(geo,mat, pathname, filename);
-        if ~flag_xfemm
-            mi_close, closefemm
-        end
+        % if ~flag_xfemm
+        %     mi_close, closefemm
+        % end
         
 %         if ~strcmp(fileIn,[pathname filename])
             fileTmp = [cd '\tmp\' filename];  
@@ -75,9 +75,9 @@ if dataSet.custom
         end
          
         [geo,mat] = draw_motor_in_FEMM(geo,mat, pathname, filename);
-        if ~flag_xfemm
-            mi_close, closefemm
-        end
+        % if ~flag_xfemm
+        %     mi_close, closefemm
+        % end
 
     else
         disp('Custom machine not saved')
@@ -85,9 +85,9 @@ if dataSet.custom
     
 else
     [geo,mat] = draw_motor_in_FEMM(geo,mat, pathname, filename);
-    if ~flag_xfemm
-        mi_close, closefemm
-    end
+    % if ~flag_xfemm
+    %     mi_close, closefemm
+    % end
 end
 
 if dataSet.custom==0 || (isequal(button,'Yes') && (dataSet.custom)) 

@@ -435,7 +435,7 @@ for ii = 1:nSim
         FILENAME = ['T_eval_CustomCurrent_' datestr(now,30)];
     else
         if strcmp(geo.RotType,'EESM')|| strcmp(geo.RotType,'Hybrid')
-            FILENAME = ['T_eval_',iStr,'_',gammaStr '_' int2str(floor(dataIn.FieldCurrent)) 'f' int2str(10*(dataIn.FieldCurrent-floor(dataIn.FieldCurrent)))];
+            FILENAME = ['T_eval_',iStr,'_',gammaStr '_' int2str(floor(dataIn.FieldCurrent(ii))) 'f' int2str(10*(dataIn.FieldCurrent(ii)-floor(dataIn.FieldCurrent(ii))))];
         else
             FILENAME = ['T_eval_',iStr,'_',gammaStr '_' int2str(dataIn.tempPP) 'deg'];
         end

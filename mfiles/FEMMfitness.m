@@ -26,14 +26,32 @@ function [cost,geo,mat,out,pathname] = FEMMfitness(RQ,geo,per,mat,eval_type,file
 filename = [filename ext]; % fem file name
 
 [~,pathname]=createTempDir();
-[~,tmpPort] = fileparts(pathname(1:end-1));
-tmpPort = eval(tmpPort);
+
+ppState = parallelComputingCheck(0);
+if ppState>=0
+    tmp = getCurrentWorker;
+else
+    tmp = [];
+end
+if isempty(tmp)
+    tmp=48016;
+else
+    tmp = tmp.ProcessId;
+end
+
+tmpPort = tmp;
 
 flagCharger = false;
 if isfield(per,'rotorPos')
     if(~isnan(per.rotorPos))
         flagCharger = true;
     end
+end
+
+if strcmp(geo.FEMMversion,'5.0')
+    debugFEMM5 = 1;
+else
+    debugFEMM5 = 0;
 end
 
 if ~isempty(RQ)
@@ -47,22 +65,24 @@ if ~isempty(RQ)
     %     options.PopulationSize=1;
 
     if strcmp(eval_type,'MO_OA')
-%         RQ % debug .. when syre crashes it is useful to have visibility of last RQ
+        %         RQ % debug .. when syre crashes it is useful to have visibility of last RQ
     end
 
     [geo,gamma,mat] = interpretRQ(RQ,geo,mat);
     per.gamma=gamma;
 
     [geo,mat] = draw_motor_in_FEMM(geo,mat,pathname,filename);
-    if geo.XFEMMsimulation
-        closefemm()
-        % closefemm(tmpPort);
-
-    end
+    % if geo.XFEMMsimulation
+        if debugFEMM5
+            closefemm(tmpPort)
+        else
+            closefemm()
+        end
+    % end
 
     [~,geo] = calc_endTurnLength(geo);
     [~,geo] = calc_endTurnFieldLength(geo);
- 
+
     %     flag_OptCurrConst = 1;
     switch per.flag_OptCurrConst
         case 0 % constant thermal loading
@@ -108,39 +128,39 @@ end
 
 flagSim = 1;
 if ~isempty(RQ)
-%     if per.MechStressOptCheck
-%         simSetup.evalSpeed = geo.nmax;
-%         simSetup.meshSize  = 'coarse';
-%         simSetup.flagFull  = 0;
-%         simSetup.shaftBC   = 1;
-%         warning('off')
-%         %     [structModel] = syre2pde(geo,mat,simSetup);
-%         simSetup.filename = filename;
-%         simSetup.pathname = pathname;
-%         [out.structModel] = femm2pde(geo,mat,simSetup);
-%         [out.sVonMises,R,out.structModel] = calcVonMisesStress(out.structModel);
-%         [outMech] = eval_maxStress(out.structModel,out.sVonMises,R,geo,mat);
-%         figure
-%         figSetting
-%         pdeplot(out.structModel)
-%         saveas(gcf,[pathname 'mechMesh.fig']);
-%         close
-%         warning('on')
-% 
-%         if sum([outMech.nPointOverRad outMech.nPointOverTan])>100
-%             flagSim=0;
-%         end
-%         %     if any(outMech.stress_T>mat.Rotor.sigma_max*10^6)  || any(outMech.stress_R>mat.Rotor.sigma_max*10^6)
-%         %         flagSim = 0;
-%         %     end
-%         %         if any(outMech.stress_R>mat.Rotor.sigma_max*10^6)
-%         %             flagSim = 0;
-%         %         end
-% %         if outMech.MaxStress>mat.Rotor.sigma_max*10^6
-% %             flagSim=0;
-% %         end
-%     end
-% 
+    %     if per.MechStressOptCheck
+    %         simSetup.evalSpeed = geo.nmax;
+    %         simSetup.meshSize  = 'coarse';
+    %         simSetup.flagFull  = 0;
+    %         simSetup.shaftBC   = 1;
+    %         warning('off')
+    %         %     [structModel] = syre2pde(geo,mat,simSetup);
+    %         simSetup.filename = filename;
+    %         simSetup.pathname = pathname;
+    %         [out.structModel] = femm2pde(geo,mat,simSetup);
+    %         [out.sVonMises,R,out.structModel] = calcVonMisesStress(out.structModel);
+    %         [outMech] = eval_maxStress(out.structModel,out.sVonMises,R,geo,mat);
+    %         figure
+    %         figSetting
+    %         pdeplot(out.structModel)
+    %         saveas(gcf,[pathname 'mechMesh.fig']);
+    %         close
+    %         warning('on')
+    %
+    %         if sum([outMech.nPointOverRad outMech.nPointOverTan])>100
+    %             flagSim=0;
+    %         end
+    %         %     if any(outMech.stress_T>mat.Rotor.sigma_max*10^6)  || any(outMech.stress_R>mat.Rotor.sigma_max*10^6)
+    %         %         flagSim = 0;
+    %         %     end
+    %         %         if any(outMech.stress_R>mat.Rotor.sigma_max*10^6)
+    %         %             flagSim = 0;
+    %         %         end
+    % %         if outMech.MaxStress>mat.Rotor.sigma_max*10^6
+    % %             flagSim=0;
+    % %         end
+    %     end
+    %
     if geo.statorYokeDivision
         % GalFerContest - structural simulation
         simSetup.evalSpeed = geo.nmax;
@@ -327,12 +347,12 @@ if flagSim
         end
     end
     % standard results
-    
+
     out.T      = mean(SOL.T);                                       % [Nm]
     out.dT     = std(SOL.T);                                        % [Nm]
     out.dTpu   = std(SOL.T)/out.T;                                  % [pu]
     out.dTpp   = max(SOL.T)-min(SOL.T);                             % [Nm]
-    
+
     if(flagCharger)
         if(isnan(geo.win.n3phase))
             out.T = SOL.T;
@@ -349,20 +369,20 @@ if flagSim
             out.ib = SOL.ib;
             out.ic = SOL.ic;
             out.id = SOL.id;
-            out.ie = SOL.ie;    
+            out.ie = SOL.ie;
             out.if = SOL.if;
             out.parms = SOL.parms;
             out.perf = SOL.perf;
         end
     end
-    
+
     out.We     = mean(SOL.we);                                      % [J]
     out.Wc     = mean(SOL.wc);                                      % [J]
     out.SOL    = SOL;
 
     if(flagCharger)
         if(isnan(geo.win.n3phase))
-    
+
             out.id1     = mean(SOL.id1(:));                                   % [A]
             out.iq1     = mean(SOL.iq1(:));                                   % [A]
             out.id3     = mean(SOL.id3(:));                                   % [A]
@@ -373,7 +393,7 @@ if flagSim
             out.fd3     = mean(SOL.fd3);                                      % [Vs]
             out.fq3     = mean(SOL.fq3);                                      % [Vs]
             out.fo     = mean(SOL.fo);                                      % [Vs]
-    
+
             out.IPF    = sin(atan2(out.iq1,out.id1)-atan2(out.fq1,out.fd1));
         else
             out.ida     = mean(SOL.ida(:));                                   % [A]
@@ -393,7 +413,7 @@ if flagSim
         end
     else
         if(isnan(geo.win.n3phase))
-    
+
             out.id1     = mean(SOL.id1(:));                                   % [A]
             out.iq1     = mean(SOL.iq1(:));                                   % [A]
             out.id3     = mean(SOL.id3(:));                                   % [A]
@@ -404,9 +424,9 @@ if flagSim
             out.fd3     = mean(SOL.fd3);                                      % [Vs]
             out.fq3     = mean(SOL.fq3);                                      % [Vs]
             out.fo     = mean(SOL.fo);                                      % [Vs]
-    
+
             out.IPF    = sin(atan2(out.iq1,out.id1)-atan2(out.fq1,out.fd1));
-    
+
         else
             out.id     = mean(SOL.id(:));                                   % [A]
             out.iq     = mean(SOL.iq(:));                                   % [A]
@@ -414,24 +434,24 @@ if flagSim
             out.fd     = mean(SOL.fd);                                      % [Vs]
             out.fq     = mean(SOL.fq);                                      % [Vs]
             out.fo     = mean(SOL.fo);                                      % [Vs]
-    
+
             out.IPF    = sin(atan2(out.iq,out.id)-atan2(out.fq,out.fd));
         end
     end
 
     if isfield(out.SOL,'if')
-       out.if = mean(SOL.if(:));
-       out.ff = mean(SOL.ff(:));
-    % else
-    %     out.if = NaN;
-    %     out.ff = NaN;
+        out.if = mean(SOL.if(:));
+        out.ff = mean(SOL.ff(:));
+        % else
+        %     out.if = NaN;
+        %     out.ff = NaN;
     end
-    
+
     if(~flagCharger)
         if geo.win.n3phase>1
             for ff=1:geo.win.n3phase
                 th = out.SOL.th;
-    
+
                 fa = out.SOL.fa(ff,:);
                 fb = out.SOL.fb(ff,:);
                 fc = out.SOL.fc(ff,:);
@@ -443,7 +463,7 @@ if flagSim
                 out.SOL.sets(ff).fd = fdq0(1,:);
                 out.SOL.sets(ff).fq = fdq0(2,:);
                 out.SOL.sets(ff).f0 = fdq0(3,:);
-    
+
                 ia = out.SOL.ia(ff,:);
                 ib = out.SOL.ib(ff,:);
                 ic = out.SOL.ic(ff,:);
@@ -455,7 +475,7 @@ if flagSim
                 out.SOL.sets(ff).id = idq0(1,:);
                 out.SOL.sets(ff).iq = idq0(2,:);
                 out.SOL.sets(ff).i0 = idq0(3,:);
-    
+
                 out.sets(ff).id = mean(out.SOL.sets(ff).id);
                 out.sets(ff).iq = mean(out.SOL.sets(ff).iq);
                 out.sets(ff).i0 = mean(out.SOL.sets(ff).i0);
@@ -506,11 +526,17 @@ if flagSim
         out.Pfer_h        = sum(sum(SOL.prh))*(2*geo.p/geo.ps);
         out.Pfer_c        = sum(sum(SOL.prc))*(2*geo.p/geo.ps);
         out.Ppm           = sum(sum(SOL.ppm))*(2*geo.p/geo.ps);
-        out.ppm_no3D      = sum(sum(SOL.ppm_no3D))*(2*geo.p/geo.ps);
-        out.ppm_noRFno3D  = sum(sum(SOL.ppm_noRFno3D))*(2*geo.p/geo.ps);
-        out.Ppm_breakdown = SOL.ppm_PM*(2*geo.p/geo.ps);
-        out.Pfe           = out.Pfes_h + out.Pfes_c + out.Pfer_h + out.Pfer_c;
-        out.velDim        = per.EvalSpeed;
+        if isfield(SOL,'ppm_no3D')
+            out.ppm_no3D      = sum(sum(SOL.ppm_no3D))*(2*geo.p/geo.ps);
+        end
+        if isfield(SOL,'ppm_noRFno3D')
+            out.ppm_noRFno3D  = sum(sum(SOL.ppm_noRFno3D))*(2*geo.p/geo.ps);
+        end
+        if isfield(SOL,'ppm_breakdown')
+            out.Ppm_breakdown = SOL.ppm_PM*(2*geo.p/geo.ps);
+        end
+        out.Pfe    = out.Pfes_h + out.Pfes_c + out.Pfer_h + out.Pfer_c;
+        out.velDim = per.EvalSpeed;
 
         if strcmp(eval_type,'singmIron')
             % remove all the debug data from SOL, to avoid excessive data size
@@ -519,9 +545,9 @@ if flagSim
             SOL = rmfield(SOL,'prh');
             SOL = rmfield(SOL,'prc');
             SOL = rmfield(SOL,'ppm');
-            %SOL = rmfield(SOL,'ppm_RF');
-            %SOL = rmfield(SOL,'ppm_noRF');
-            SOL = rmfield(SOL,'ppm_PM');
+            % SOL = rmfield(SOL,'ppm_RF');
+            % SOL = rmfield(SOL,'ppm_noRF');
+            % SOL = rmfield(SOL,'ppm_PM');
             SOL = rmfield(SOL,'freq');
             SOL = rmfield(SOL,'bs');
             SOL = rmfield(SOL,'br');
@@ -547,7 +573,7 @@ end
 
 if flagDemag
     SOL = simulate_xdeg(geo,per,mat,eval_type,pathname,filename);
-    
+
     if(flagCharger)
         if(isnan(geo.win.n3phase))
             out.id1   = mean(SOL.id1);
@@ -583,7 +609,7 @@ flagMTPA = 0;
 % maxIter = 4;
 % gammaStep = 2;
 % direction = 0;
-% 
+%
 % if isfield(per,'if0')
 %     per.if = per.if0;
 % else
@@ -642,7 +668,7 @@ if ~isempty(RQ)     % MODE optimization (RQ geometry)
             x = (-1+sqrt(5))/2;
 
             gammaErrMax = x^(maxIter-3)*(1-x)/2*abs(maxGamma-minGamma);
-            
+
             perTmp = per;
             nFEA = 0;
 
@@ -765,9 +791,9 @@ if ~isempty(RQ)     % MODE optimization (RQ geometry)
 
             cost(1) = -mean(out.T);
             %temp1 = temp1+1;
-   
+
         end
-        
+
     end
 
     % Torque Ripple
@@ -789,7 +815,7 @@ if ~isempty(RQ)     % MODE optimization (RQ geometry)
     end
     % PM Mass
     %if temp1<=length(geo.OBJnames) && strcmp(geo.OBJnames{temp1},'MassPM')
-    if per.objs_check(4) 
+    if per.objs_check(4)
         if flagSim
             cost(4) = calcMassPM(geo,mat);
             %temp1=temp1+1;
@@ -824,7 +850,7 @@ if ~isempty(RQ)     % MODE optimization (RQ geometry)
 
     %  % Structural properties
     %if temp1<=length(geo.OBJnames) && strcmp(geo.OBJnames{temp1},'MechStress')
-    if per.objs_check(7)   
+    if per.objs_check(7)
 
         [geo,~,mat] = interpretRQ(RQ,geo,mat);
         % Set up info for solving structural model
@@ -844,39 +870,39 @@ if ~isempty(RQ)     % MODE optimization (RQ geometry)
         [geo,mat] = draw_motor_in_FEMM(geo,mat,pathname,filename);
         simSetup0.pathname  = pathname;
         simSetup0.filename  = [filename '.mat'];
-    
+
         % Convertion FEMM - PDE
         [out.structModel] = femm2pde(geo,mat,simSetup0);
         %Solving the PDE model
         [out.sVonMises,R,out.structModel] = calcVonMisesStress(out.structModel);
         % Deformation, clerance and stress calculations
         [outMech] = eval_maxStress(out.structModel,out.sVonMises,R,geo,mat);
-    
-         if (strcmp(geo.RotType,'Circular')||strcmp(geo.RotType,'Seg'))
-             cost(7) = max([outMech.Rad_sigmaTotPrc outMech.Tan_sigmaTotPrc])/1e6; 
-        % Deformation magnitude
-        %     OUT.MaxDef            = outMech.MaxDef;
-        %     % Air-gap clearance
-        %     OUT.agclear           = outMech.agclear;
-        %     % Maximum stress values
-        %     OUT.MaxStress         = outMech.MaxStress/1e6;
-        %     OUT.TanRibsStress     = (max(outMech.sigmaTanMax))/1e6;
-        %     OUT.RadRibsStress     = (max(outMech.sigmaRadMax))/1e6;
-        %     % Percentile stress values
-        %     %OUT.MaxStress_prc     = out.Stress.sigmaTotPrc/1e6;
-        %     OUT.TanRibsStress_prc = outMech.Tan_sigmaTotPrc/1e6;
-        %     OUT.RadRibsStress_prc = outMech.Rad_sigmaTotPrc/1e6;
-         else
-             cost(7) = outMech.MaxStress/1e6; 
-        %     OUT.MaxDef            = outMech.MaxDef;
-        %     OUT.agclear           = outMech.agclear;
-        %     OUT.MaxStress         = outMech.MaxStress/1e6;
-        %     % OUT.MaxStress_prc     = out.Stress.sigmaTotPrc/1e6;
-         end
-        
+
+        if (strcmp(geo.RotType,'Circular')||strcmp(geo.RotType,'Seg'))
+            cost(7) = max([outMech.Rad_sigmaTotPrc outMech.Tan_sigmaTotPrc])/1e6;
+            % Deformation magnitude
+            %     OUT.MaxDef            = outMech.MaxDef;
+            %     % Air-gap clearance
+            %     OUT.agclear           = outMech.agclear;
+            %     % Maximum stress values
+            %     OUT.MaxStress         = outMech.MaxStress/1e6;
+            %     OUT.TanRibsStress     = (max(outMech.sigmaTanMax))/1e6;
+            %     OUT.RadRibsStress     = (max(outMech.sigmaRadMax))/1e6;
+            %     % Percentile stress values
+            %     %OUT.MaxStress_prc     = out.Stress.sigmaTotPrc/1e6;
+            %     OUT.TanRibsStress_prc = outMech.Tan_sigmaTotPrc/1e6;
+            %     OUT.RadRibsStress_prc = outMech.Rad_sigmaTotPrc/1e6;
+        else
+            cost(7) = outMech.MaxStress/1e6;
+            %     OUT.MaxDef            = outMech.MaxDef;
+            %     OUT.agclear           = outMech.agclear;
+            %     OUT.MaxStress         = outMech.MaxStress/1e6;
+            %     % OUT.MaxStress_prc     = out.Stress.sigmaTotPrc/1e6;
+        end
+
         %temp1=temp1+1;
     end
-    
+
     % Stator Joule loss
     %if temp1<=length(geo.OBJnames) && strcmp(geo.OBJnames{temp1},'Pjs')
     if per.objs_check(8)
@@ -898,7 +924,7 @@ if ~isempty(RQ)     % MODE optimization (RQ geometry)
         end
         %temp1 = temp1+1;
     end
-    
+
 
     % Structural GalFerContest
     if geo.statorYokeDivision
@@ -914,19 +940,19 @@ if ~isempty(RQ)     % MODE optimization (RQ geometry)
                         cost(ii)=cost(ii)*0.1; % maximization problem
                     end
 
-                elseif ii == 5 && ((cost(ii)<per.objs(ii,1)-per.objs(ii,3)) || (cost(ii)>per.objs(ii,1)+per.objs(ii,3))) %&& per.objs(ii,3) 
+                elseif ii == 5 && ((cost(ii)<per.objs(ii,1)-per.objs(ii,3)) || (cost(ii)>per.objs(ii,1)+per.objs(ii,3))) %&& per.objs(ii,3)
                     if per.objs(ii,1)>0
                         cost(ii)=cost(ii)*10;  % minimization problem
                     else
                         cost(ii)=cost(ii)*0.1; % maximization problem
                     end
 
-                elseif ii == 7 % Mechanical penalization. 
+                elseif ii == 7 % Mechanical penalization.
                     if cost(ii)>per.objs(ii,1) %&& per.objs(ii,3)==0
                         cost(ii)=cost(ii)*10;
                     end
                 end
-            end    
+            end
         end
     end
 

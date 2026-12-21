@@ -46,40 +46,35 @@ TwMap.Tout    = nan(size(nmap));  % torque produced (mechanical, for operating l
 TwMap.Id      = nan(size(nmap));  % d-axis magnetizing current [A]
 TwMap.Iq      = nan(size(nmap));  % q-axis magnetizing current [A]
 TwMap.Im      = nan(size(nmap));  % dq magnetizing current [A]
-TwMap.Iph     = nan(size(nmap));  % dq phase current [A]
-TwMap.Vph     = nan(size(nmap));  % dq phase voltage [A]
+TwMap.Is      = nan(size(nmap));  % dq phase current [A]
+TwMap.Vs      = nan(size(nmap));  % dq phase voltage [A]
 TwMap.Fd      = nan(size(nmap));  % d-axis magnetizing flux linkage [Vs]
 TwMap.Fq      = nan(size(nmap));  % q-axis magnetizing flux linkage [Vs]
-TwMap.Vo      = nan(size(nmap));  % peak line voltage [V]
-TwMap.Io      = nan(size(nmap));  % peak phase current [A]
 TwMap.PF      = nan(size(nmap));  % power factor
-TwMap.P       = nan(size(nmap));  % Output power [W]
+TwMap.Pm      = nan(size(nmap));  % Output power [W]
 TwMap.Ploss   = nan(size(nmap));  % Total loss [W]
 TwMap.Pjs     = nan(size(nmap));  % Stator Joule loss (total) [W]
-TwMap.PjDC    = nan(size(nmap));  % Stator Joule loss (only DC) [W]
-TwMap.PjAC    = nan(size(nmap));  % Stator Joule loss (only AC) [W]
+TwMap.PjsDC   = nan(size(nmap));  % Stator Joule loss (only DC) [W]
+TwMap.PjsAC   = nan(size(nmap));  % Stator Joule loss (only AC) [W]
 TwMap.Pfe     = nan(size(nmap));  % Total iron loss [W]
 TwMap.Pfes    = nan(size(nmap));  % Stator iron loss [W]
 TwMap.Pfer    = nan(size(nmap));  % Rotor iron loss [W]
 TwMap.Ppm     = nan(size(nmap));  % Permanent magnet loss [W]
 TwMap.Pjr     = nan(size(nmap));  % Rotor Joule loss [W]
 TwMap.Pmech   = nan(size(nmap));  % Mechanical loss [W]
-TwMap.Eo      = nan(size(nmap));  % Back-emf [V]
+TwMap.Es      = nan(size(nmap));  % Back-emf [V]
 TwMap.Ife     = nan(size(nmap));  % Current for iron loss [A]
 TwMap.slip    = nan(size(nmap));  % Rotor slip
 TwMap.Ir      = nan(size(nmap));  % Rotor current [A]
-TwMap.Rs      = nan(size(nmap));  % Stator resistance [Ohm]
 TwMap.dTpp    = nan(size(nmap));  % Peak-to-peak torque ripple [Nm]
 TwMap.eff     = nan(size(nmap));  % Efficiency [pu]
 TwMap.Idemag  = nan(size(nmap));  % Demagnetization limit [Apk]
 TwMap.IHWC    = nan(size(nmap));  % Peak current during ASC (HWC) [Apk]
-TwMap.F0      = nan(size(nmap));  % Flusso a vuoto [Vs]
-TwMap.VUGO    = nan(size(nmap));  % Tensione a vuoto [Vs]
+TwMap.F0      = nan(size(nmap));  % No-load flux linkage [Vs]
+TwMap.VUGO    = nan(size(nmap));  % No-load voltave [V]
 TwMap.ASCsafe = nan(size(nmap));  % Safe area for ASC
 TwMap.UGOsafe = nan(size(nmap));  % Safe area for UGO
-if strcmp(motorModel.data.motorType,'EE')
-    TwMap.Vr      = nan(size(nmap));  % Rotor voltage [V]
-end
+TwMap.Vr      = nan(size(nmap));  % Rotor voltage [V]
 
 
 if (nargin==1)||isempty(hax)
@@ -127,11 +122,11 @@ else
 end
 
 out = cell(size(Tmap));
-
+warning('off')
 ppState=parallelComputingCheck();
 
 tic
-if ~strcmp(motorModel.data.motorType,'EE')
+% if ~strcmp(motorModel.data.motorType,'EE')
     if ppState<1
         disp('Map evaluation in progress...')
         fprintf(' %06.2f%%',0)
@@ -162,34 +157,31 @@ if ~strcmp(motorModel.data.motorType,'EE')
 
     % load data from out
     for ii=1:numel(TwMap.n)
-        TwMap.Tout(ii)    = out{ii}.T;
+        TwMap.Tout(ii)    = out{ii}.Tm;
         TwMap.Id(ii)      = out{ii}.Id;
         TwMap.Iq(ii)      = out{ii}.Iq;
         TwMap.Fd(ii)      = out{ii}.Fd;
         TwMap.Fq(ii)      = out{ii}.Fq;
         TwMap.Tem(ii)     = out{ii}.Tem;
-        TwMap.Vo(ii)      = out{ii}.Vo;
-        TwMap.Io(ii)      = out{ii}.Io;
         TwMap.Im(ii)      = out{ii}.Im;
-        TwMap.Iph(ii)     = out{ii}.Iph;
-        TwMap.Vph(ii)     = out{ii}.Vph;
+        TwMap.Is(ii)      = out{ii}.Is;
+        TwMap.Vs(ii)      = out{ii}.Vs;
         TwMap.PF(ii)      = out{ii}.PF;
-        TwMap.P(ii)       = out{ii}.P;
+        TwMap.Pm(ii)      = out{ii}.Pm;
         TwMap.Ploss(ii)   = out{ii}.Ploss;
         TwMap.Pjs(ii)     = out{ii}.Pjs;
-        TwMap.PjDC(ii)    = out{ii}.PjDC;
-        TwMap.PjAC(ii)    = out{ii}.PjAC;
+        TwMap.PjsDC(ii)   = out{ii}.PjsDC;
+        TwMap.PjsAC(ii)   = out{ii}.PjsAC;
         TwMap.Pfe(ii)     = out{ii}.Pfe;
         TwMap.Pfes(ii)    = out{ii}.Pfes;
         TwMap.Pfer(ii)    = out{ii}.Pfer;
         TwMap.Ppm(ii)     = out{ii}.Ppm;
         TwMap.Pjr(ii)     = out{ii}.Pjr;
         TwMap.Pmech(ii)   = out{ii}.Pmech;
-        TwMap.Eo(ii)      = out{ii}.Eo;
+        TwMap.Es(ii)      = out{ii}.Es;
         TwMap.Ife(ii)     = out{ii}.Ife;
         TwMap.slip(ii)    = out{ii}.slip;
         TwMap.Ir(ii)      = out{ii}.Ir;
-        TwMap.Rs(ii)      = out{ii}.Rs;
         TwMap.dTpp(ii)    = out{ii}.dTpp;
         TwMap.eff(ii)     = out{ii}.eff;
         TwMap.Idemag(ii)  = out{ii}.Idemag;
@@ -198,28 +190,29 @@ if ~strcmp(motorModel.data.motorType,'EE')
         TwMap.VUGO(ii)    = out{ii}.VUGO;
         TwMap.ASCsafe(ii) = out{ii}.ASCsafe;
         TwMap.UGOsafe(ii) = out{ii}.UGOsafe;
+        TwMap.Vr(ii)      = out{ii}.Vr;
     end
 
     disp(' ')
     disp('Maps Evaluated');
 
     toc
-
+    warning('on')
     %TwMap.dTpp = interp2(motorModel.FluxMap_dq.Id,motorModel.FluxMap_dq.Iq,motorModel.FluxMap_dq.dTpp,TwMap.Id,TwMap.Iq);
 
-else
-    if strcmp(TwData.SkinEffectFlag,'Yes')
-        disp('Skin Effect yet not included in Efficiency Maps')
-    end
-    [out,TwMap] = efficiency_map3D(motorModel,TwData);
-    
-    pathname = motorModel.data.pathname;
-    motName = motorModel.data.motorName;
-    resFolder = checkPathSyntax([motName '_results\MMM results\' 'TwMap_' datestr(now,30) '\']);
-
-    resFolderOut = [pathname resFolder];
-    saveFlag=1;
-end
+% else
+%     if strcmp(TwData.SkinEffectFlag,'Yes')
+%         disp('Skin Effect not yet included in Efficiency Maps')
+%     end
+%     [out,TwMap] = efficiency_map3D(motorModel,TwData);
+% 
+%     pathname = motorModel.data.pathname;
+%     motName = motorModel.data.motorName;
+%     resFolder = checkPathSyntax([motName '_results\MMM results\' 'TwMap_' datestr(now,30) '\']);
+% 
+%     resFolderOut = [pathname resFolder];
+%     saveFlag=1;
+% end
 
     TwMap.limits.n    = unique(TwMap.n)';
     TwMap.limits.Tmax = max(TwMap.Tout);
@@ -263,6 +256,7 @@ end
     figNames{23} = 'ASC HWC current';
     figNames{24} = 'No load voltage';
     figNames{25} = 'Turn-off safe state';
+    figNames{26} = 'Rotor voltage map';
     
     flagPlot = 1:1:numel(figNames);
     if strcmp(TwData.IronLossFlag,'No')
@@ -271,10 +265,10 @@ end
         flagPlot(10) = 0;
         flagPlot(11) = 0;
     end
-    if (TwData.MechLoss==0)
+    if all(TwData.MechLoss==0)
         flagPlot(15) = 0;
     end
-    if (strcmp(TwData.IronLossFlag,'No')&&(sum(TwData.MechLoss==0)))
+    if (strcmp(TwData.IronLossFlag,'No')&&all(TwData.MechLoss==0))
         flagPlot(16) = 0;
     end
     if strcmp(TwData.SkinEffectFlag,'No')
@@ -285,6 +279,9 @@ end
         flagPlot(17) = 0;
         flagPlot(18) = 0;
         flagPlot(19) = 0;
+        if ~strcmp(motorType,'EE')
+            flagPlot(26) = 0;
+        end
     else
         flagPlot(11) = 0;
         flagPlot(16) = 0;
@@ -325,7 +322,7 @@ end
                     colorbar
                 case 3
                     title('Output power (W)')
-                    contourf(TwMap.n,TwMap.T,TwMap.P,'ShowText','on');
+                    contourf(TwMap.n,TwMap.T,TwMap.Pm,'ShowText','on');
                     colorbar
                 case 4
                     title('Total loss (W)')
@@ -337,11 +334,11 @@ end
                     colorbar
                 case 6
                     title('Stator Joule DC loss (W)')
-                    contourf(TwMap.n,TwMap.T,TwMap.PjDC,'ShowText','on');
+                    contourf(TwMap.n,TwMap.T,TwMap.PjsDC,'ShowText','on');
                     colorbar
                 case 7
                     title('Stator Joule AC loss (W)')
-                    contourf(TwMap.n,TwMap.T,TwMap.PjAC,'ShowText','on');
+                    contourf(TwMap.n,TwMap.T,TwMap.PjsAC,'ShowText','on');
                     colorbar
                 case 8
                     title('Iron loss (W)')
@@ -361,11 +358,11 @@ end
                     colorbar
                 case 12
                     title('Phase current map (Apk)')
-                    contourf(TwMap.n,TwMap.T,TwMap.Io,'ShowText','on');
+                    contourf(TwMap.n,TwMap.T,abs(TwMap.Is),'ShowText','on');
                     colorbar
                 case 13
                     title('Line voltage map (Vpk)')
-                    contourf(TwMap.n,TwMap.T,TwMap.Vo,'ShowText','on');
+                    contourf(TwMap.n,TwMap.T,abs(TwMap.Vs)*sqrt(3),'ShowText','on');
                     colorbar
                 case 14
                     title('Power factor map')
@@ -420,6 +417,10 @@ end
                     plot(TwMap.n(TwMap.ASCsafe==1),TwMap.T(TwMap.ASCsafe==1),'g.','DisplayName','ASC safe')
                     plot(TwMap.n(TwMap.ASCsafe==0),TwMap.T(TwMap.ASCsafe==0),'r.','DisplayName','ASC unsafe (demag.)')
                     legend('show','Location','northeast');
+                case 26
+                    title('Rotor voltage map (V)')
+                    contourf(TwMap.n,TwMap.T,TwMap.Vr,'ShowText','on');
+                    colorbar
             end
             if flagPlot(ii)>1
                 plot(TwMap.limits.n,TwMap.limits.Tmax,'-k','HandleVisibility','off')
@@ -459,7 +460,7 @@ end
     xlabel('$n$ (rpm)')
     ylabel('$P$ (W)')
     title('Efficiency map (p.u.)')
-    contourf(PwMap.n,PwMap.P,PwMap.eff,[64:2:86 87:1:100]/100,'ShowText','on');
+    contourf(PwMap.n,PwMap.Pm,PwMap.eff,[64:2:86 87:1:100]/100,'ShowText','on');
     plot(PwMap.limits.n,PwMap.limits.Pmax,'-k','HandleVisibility','off')
     colorbar
 

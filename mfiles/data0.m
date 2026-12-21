@@ -339,15 +339,16 @@ geo.flagPMFBS = 0;  % PMFBS==0 --> PMs are not deformed during FBS
 geo.PMclear = dataIn.PMclear;
 
 % tangential and radial ribs
-geo.pontT             = dataIn.TanRibEdit;
-geo.pontR             = dataIn.RadRibEdit;
-geo.radial_ribs_eval  = dataIn.RadRibCheck;
-geo.radial_ribs_split = dataIn.RadRibSplit;
-geo.RotorFilletTan1   = dataIn.RotorFilletTan1;
-geo.RotorFilletTan2   = dataIn.RotorFilletTan2;
-geo.pontRang          = dataIn.pontRangEdit;
-geo.RotorFillet1      = dataIn.RotorFilletIn;
-geo.RotorFillet2      = dataIn.RotorFilletOut;
+geo.pontT              = dataIn.TanRibEdit;
+geo.pontR              = dataIn.RadRibEdit;
+geo.radial_ribs_eval   = dataIn.RadRibCheck;
+geo.radial_ribs_split  = dataIn.RadRibSplit;
+geo.RotorFilletTan1    = dataIn.RotorFilletTan1;
+geo.RotorFilletTan2    = dataIn.RotorFilletTan2;
+geo.pontRang           = dataIn.pontRangEdit;
+geo.RotorFillet1       = dataIn.RotorFilletIn;
+geo.RotorFillet2       = dataIn.RotorFilletOut;
+geo.radial_ribs_minSet = dataIn.RadRibMinSet;
 
 % Flux Barrier Shift (mechanical radians)
 geo.th_FBS = dataIn.thetaFBS*pi/180;  % th_FBS is the shift angle in mechanical radians

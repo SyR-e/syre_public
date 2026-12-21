@@ -33,9 +33,24 @@ else
     debugFEMM5 = 0;
 end
 
+ppState = parallelComputingCheck(0);
+if ppState>=0
+    tmp = getCurrentWorker;
+else
+    tmp = [];
+end
+if isempty(tmp)
+    tmp=48016;
+else
+    tmp = tmp.ProcessId;
+end
+
+tmpPort = tmp;
+
 if ~flag_xfemm
     if debugFEMM5
-        openfemm(1,48016);
+        openfemm(1,tmpPort);
+        femmselect(tmpPort);
     else
         openfemm(1);
     end
@@ -321,3 +336,9 @@ if ~isfield(geo,'custom')||(geo.custom==0)
 end
 % mi_saveas([pathname strrep(filename,'.mat','.fem')]);
 % mi_saveas([pathname filename]);
+
+if debugFEMM5
+    closefemm(tmpPort)
+else
+    closefemm()
+end

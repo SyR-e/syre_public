@@ -14,26 +14,19 @@
 
 function [out] = calcTnPoint(motorModel,Tref,nref,debug)
 
-% fdfq   = motorModel.FluxMap_dq;
-% TwData = motorModel.TnSetup;
-
 if nargin()==3
     debug=0;
 end
 
 if ~isfield(motorModel,'mat')
-    alphaCond = motorModel.mat.SlotCond.alpha;
+    alphaCondS = motorModel.mat.SlotCond.alpha;
+    alphaCondR = motorModel.mat.BarCond.alpha;
 else
-    alphaCond = 0.004;
+    alphaCondS = 0.004;
+    alphaCondR = 0.004;
 end
 
 kActiveSets = 4/4;
-
-flagASC = 0;
-
-if kActiveSets~=1
-    warning('Some 3phase sets are turned off!!!')
-end
 
 Id   = motorModel.FluxMap_dq.Id;
 Iq   = motorModel.FluxMap_dq.Iq;
@@ -42,18 +35,33 @@ Fq   = motorModel.FluxMap_dq.Fq;
 Tem  = motorModel.FluxMap_dq.T;
 dTpp = motorModel.FluxMap_dq.dTpp;
 
+if strcmp(motorModel.data.motorType,'EE')
+    Ir = motorModel.FluxMap_dq.Ir;
+    Fr = motorModel.FluxMap_dq.Fr;
+elseif strcmp(motorModel.data.motorType,'IM')
+    Ir = motorModel.FluxMap_dq.IM.Ir;
+    Fr = zeros(size(Id));
+else
+    Ir = zeros(size(Id));
+    Fr = zeros(size(Id));
+end
+
 p         = motorModel.data.p;
 axisType  = motorModel.data.axisType;
 motorType = motorModel.data.motorType;
-temp0     = motorModel.data.tempCu;
+tempS0    = motorModel.data.tempCu;
+tempR0    = motorModel.data.tempCoRo;
 Rs0       = motorModel.data.Rs;
 n3phase   = motorModel.data.n3phase;
 Imax      = motorModel.data.Imax;
 Vdc       = motorModel.data.Vdc;
 l         = motorModel.data.l;
 lend      = motorModel.data.lend;
+VrMax     = motorModel.data.Vr;
+IrMax     = motorModel.data.if0;
 
-temp             = motorModel.TnSetup.temperature;
+tempS            = motorModel.TnSetup.temperature;
+tempR            = motorModel.TnSetup.temperature;
 IronLossFlag     = motorModel.TnSetup.IronLossFlag;
 PMLossFlag       = motorModel.TnSetup.PMLossFlag;
 PMLossFactor     = motorModel.TnSetup.PMLossFactor;
@@ -80,21 +88,34 @@ if strcmp(motorType,'IM')
     IM = motorModel.FluxMap_dq.IM;
 end
 
-I = Id+j*Iq;
-F = Fd+j*Fq;
+Im  = Id+j*Iq;
+Fdq = Fd+j*Fq;
 
+% Mechanical loss computation
+Pmech = polyval(MechLoss,abs(nref));
 
-% 1) stator frequency evaluation
-if strcmp(motorType,'IM')
-    Wslip=IM.wslip*(1+0.004*(temp-temp0));
-    FreqElet=(sign(Tref)*Wslip+nref*p*pi/30)/(2*pi);
-else
-    FreqElet=(nref*p*pi/30)/(2*pi);
+Tm = Tem-Pmech/(nref*pi/30);
+
+Temref = Tref+Pmech/(nref*pi/30);
+
+if nref==0
+    Tm = Tem;
+    Temref = Tref;
 end
 
-% 2) Iron loss evaluation
+
+% Stator frequency evaluation
+if strcmp(motorType,'IM')
+    Wslip=IM.wslip*(1+0.004*(temp-temp0));
+    f=(sign(Tref)*Wslip+nref*p*pi/30)/(2*pi);
+else
+    f=(nref*p*pi/30)/(2*pi);
+    Wslip = zeros(size(Id));
+end
+
+% Iron loss computation
 if strcmp(IronLossFlag,'Yes')
-    [~,Pfes_h,Pfes_c,Pfer_h,Pfer_c,Ppm] = calcIronLoss(motorModel.IronPMLossMap_dq,motorModel.FluxMap_dq,FreqElet);
+    [~,Pfes_h,Pfes_c,Pfer_h,Pfer_c,Ppm] = calcIronLoss(motorModel.IronPMLossMap_dq,motorModel.FluxMap_dq,f,motorType);
     if strcmp(PMLossFlag,'Yes')
         Ppm = Ppm*PMLossFactor;
     else
@@ -111,367 +132,388 @@ Pfes = IronLossFactor*(Pfes_h+Pfes_c);
 Pfer = IronLossFactor*(Pfer_h+Pfer_c);
 Pfe  = (Pfes+Pfer+Ppm);
 
-% 3) Joule rotor loss (IM only)
-if strcmp(motorType,'IM')
-    Prot=3/2*IM.Rr.*IM.Ir.^2;
-    % Prot=Prot*(1+0.004*(temp-temp0));
-else
-    Prot=zeros(size(Id));
-end
 
-% 4) Back-emf computation
-if Tref>=0
-    Vind=1j*2*pi*FreqElet.*F;
+% Stator back-emf computation
+if Temref>=0
+    Es=1j*2*pi*f.*Fdq;
 else
     if strcmp(motorType,'PM')
         if strcmp(axisType,'SR')
-            Vind=1j*2*pi*FreqElet.*(-j.*conj(j*F));
+            Es=1j*2*pi*f.*(-j.*conj(j*Fdq));
         else
-            Vind=1j*2*pi*FreqElet.*conj(F);
+            Es=1j*2*pi*f.*conj(Fdq);
         end
     else
-        Vind=1j*2*pi*FreqElet.*conj(F);
+        Es=1j*2*pi*f.*conj(Fdq);
     end
 end
 
-% 5) Current component representing Fe and PM loss and total current
-Ife=2/3/(n3phase*kActiveSets)*Pfe./conj(Vind);
+% Iron loss equivalent current
+Ife=2/3/(n3phase*kActiveSets)*Pfe./conj(Es);
 Ife(Pfe==0)=0;
-% IdFe = real(Ife);
-% IqFe = imag(Ife);
-% IdFe = smoothdata2(IdFe);
-% IqFe = smoothdata2(IqFe);
-% Ife = IdFe+j*IqFe;
 
-if Tref>=0
-    Io=I+Ife;
+% Evaluation of the total stator current
+if Temref>=0
+    Is=Im+Ife;
 else
     if strcmp(motorType,'PM')
         if strcmp(axisType,'SR') % invert the d-axis
-            Io=-j*conj(j*I)+Ife;
+            Is=-j*conj(j*Im)+Ife;
         else    %invert q-axis
-            Io=conj(I)+Ife;
+            Is=conj(Im)+Ife;
         end
     else    % invert q-axis
-        Io=conj(I)+Ife;
+        Is=conj(Im)+Ife;
     end
 end
 
-% 6) Phase resistance computation (with temperature and skin effect)
-
+% Stator and rotor resistance computation
 
 if strcmp(SkinEffectFlag,'No')
     SkinEffectMethod = '0';
 end
-[Rs,kAC] = calcRsTempFreq(Rs0,temp0,alphaCond,l,lend,motorModel.acLossFactor,SkinEffectMethod,temp,FreqElet);
-
+[Rs,kAC] = calcRsTempFreq(Rs0,tempS0,alphaCondS,l,lend,motorModel.acLossFactor,SkinEffectMethod,tempS,f);
 Rs  = Rs.*ones(size(Id));
 
-% 7) Voltage computation
-Vof = Vind+Rs.*Io;  % phase voltage
-Voc = Vof*sqrt(3);  % line voltage
-
-cosfi = cos(angle(Io)-angle(Vof));
-
-% 8) Mechanical loss computation
-Pmech = polyval(MechLoss,abs(nref));
-
-% 9) Total loss map computation
-Ploss = Pfe+Prot+3/2*Rs*n3phase*kActiveSets.*abs(Io).^2+Pmech;
-
-% 10) Voltage and current limits + ASC safe limits (if selected)
-Io_m = abs(Io);
-Voc_m = abs(Voc);
-
-lim = ones(size(Id));
-lim(Voc_m>Vdc) = NaN;
-lim(Io_m>Imax) = NaN;
-if strcmp(axisType,'SR')
-    lim(angle(I)>pi/0) = NaN;
-    lim(angle(I)<0)    = NaN;
+if strcmp(motorModel.data.motorType,'IM')
+    Rr = IM.Rr*(1+alphaCondR*(tempR-tempR0));
+elseif strcmp(motorModel.data.motorType,'EE')
+    Rr = motorModel.data.Rf*(1+alphaCondR*(tempR-tempR0));
 else
-    lim(angle(I)>pi)   = NaN;
-    lim(angle(I)<pi/2) = NaN;
+    Rr = zeros(size(Id));
+end
+
+% Joule loss computation
+Pjs = 3/2*Rs*n3phase*kActiveSets.*abs(Is).^2;
+PjsDC = 3/2*Rs*n3phase*kActiveSets.*abs(Is).^2./(kAC*l/(lend+l)+lend/(lend+l));
+PjsAC = Pjs-PjsDC;
+
+if strcmp(motorModel.data.motorType,'IM')
+    Pjr = 3/2*Rr.*abs(Ir).^2;
+else
+    Pjr = Rr.*abs(Ir).^2;
+end
+
+% Stator and rotor voltage computation
+Vs = Rs.*Is+Es;
+Vr = Rr.*Ir;
+if strcmp(motorModel.data.motorType,'IM')
+    Vr = zeros(size(Id));
+end
+
+% Power factor computation
+PF = cos(angle(Is)-angle(Vs));
+
+% Iso-torque computation
+if numel(size(Id))==2
+    c = contourc(unique(Id),unique(Iq),Tem,abs(Temref*[1 1]));
+    idIso = c(1,2:end);
+    iqIso = c(2,2:end);
+elseif numel(size(Id))==3
+    [~,tmp] = isosurface(Id,Iq,Ir,Tem,abs(Temref));
+    if ~isempty(tmp)
+        idIso = tmp(:,1);
+        iqIso = tmp(:,2);
+        irIso = tmp(:,3);
+    else
+        idIso = [];
+        iqIso = [];
+        irIso = [];
+    end
+else
+    error('Error in matrix dimension!!!')
+end
+
+% Interpolate current, voltage and loss over the Iso and identify the
+% operating point
+if numel(size(Id))==2
+    IsIso    = interp2(Id,Iq,Is,idIso,iqIso,'spline');
+    VsIso    = interp2(Id,Iq,Vs,idIso,iqIso,'spline');
+    PlossIso = interp2(Id,Iq,Pjs+Pfe+Pjr+Pmech,idIso,iqIso,'spline');
+    FdqIso   = interp2(Id,Iq,abs(Fd+j*Fq),idIso,iqIso,'spline');
+    
+    lim = ones(size(IsIso));
+    lim(abs(IsIso)>Imax) = NaN;
+    lim(abs(VsIso)>Vdc/sqrt(3)) = NaN;
+
+    if strcmp(motorModel.data.axisType,'SR')
+        lim(idIso<0) = NaN;
+        lim(iqIso<0) = NaN;
+    else
+        lim(idIso>0) = NaN;
+        lim(iqIso<0) = NaN;
+    end
+
+    if strcmp(ACSsafeFlag,'Yes')
+        Idemag = interp1(DemagLimit.tempPM,DemagLimit.Idemag,motorModel.data.tempPM);
+        switch motorModel.data.axisType
+            case 'SR'
+                iTmp = unique(Iq);
+                fTmp = interp2(Id,Iq,Fq,zeros(size(iTmp)),iTmp);
+            case 'PM'
+                iTmp = unique(Id);
+                fTmp = -interp2(Id,Iq,Fd,iTmp,zeros(size(iTmp)));
+                Idemag = -abs(Idemag);
+        end
+        FlimASC = interp1(iTmp,fTmp,Idemag);
+
+        lim(abs(FdqIso)>=FlimASC) = NaN;
+    end
+
+    if strcmp(Control,'Max efficiency')
+        [flag,index] = min(PlossIso(:).*lim(:),[],'omitmissing');
+    elseif strcmp(Control,'MTPA')
+        [flag,index] = min(abs(IsIso(:)).*lim(:),[],'omitmissing');
+    else
+        error('Control not supported');
+    end
+
+    if isempty(index)||isnan(flag)
+        id = NaN;
+        iq = NaN;
+        ir = NaN;
+    else
+        id = idIso(index);
+        iq = iqIso(index);
+        ir = NaN;
+    end
+
+elseif numel(size(Id))==3
+    IsIso   = interp3(Id,Iq,Ir,Is,idIso,iqIso,irIso,'spline');
+    VsIso   = interp3(Id,Iq,Ir,Vs,idIso,iqIso,irIso,'spline');
+    VrIso   = interp3(Id,Iq,Ir,Vr,idIso,iqIso,irIso,'spline');
+    PjsIso  = interp3(Id,Iq,Ir,Pjs,idIso,iqIso,irIso,'spline');
+    PjrIso  = interp3(Id,Iq,Ir,Pjr,idIso,iqIso,irIso,'spline');
+    PfesIso = interp3(Id,Iq,Ir,Pfes,idIso,iqIso,irIso,'spline');
+    PferIso = interp3(Id,Iq,Ir,Pfes,idIso,iqIso,irIso,'spline');
+    PFIso   = interp3(Id,Iq,Ir,PF,idIso,iqIso,irIso,'spline');
+    
+    lim = ones(size(IsIso));
+    lim(abs(IsIso)>Imax) = NaN;
+    lim(abs(VsIso)>Vdc/sqrt(3)) = NaN;
+    lim(abs(irIso)>IrMax) = NaN;
+    lim(abs(VrIso)>VrMax) = NaN;
+
+    switch Control
+        case 'Min Overall Losses'
+            [flag,index] = min((PjsIso(:)+PjrIso(:)+PfesIso(:)+PferIso(:)).*lim(:),[],'omitnan');
+        case 'Min Stator Losses'
+            [flag,index] = min((PjsIso(:)+PfesIso(:)).*lim(:),[],'omitnan');
+        case 'Min Rotor Losses'
+            [flag,index] = min((PjrIso(:)+PferIso(:)).*lim(:),[],'omitnan');
+        case 'Min Overall Joule Losses'
+            [flag,index] = min((PjsIso(:)+PjrIso(:)).*lim(:),[],'omitnan');
+        case 'Min Stator Joule Losses'
+            [flag,index] = min((PjsIso(:)).*lim(:),[],'omitnan');
+        case 'Min Rotor Joule Losses'
+            [flag,index] = min((PjrIso(:)).*lim(:),[],'omitnan');
+        case 'Max Power Factor'
+            [flag,index] = max(PFIso.*lim,[],'omitnan');
+    end
+    if isempty(index)||isnan(flag)
+        id = NaN;
+        iq = NaN;
+        ir = NaN;
+    else
+        id = idIso(index);
+        iq = iqIso(index);
+        ir = irIso(index);
+    end
 end
 
 if debug
     keyboard
 end
 
-if strcmp(ACSsafeFlag,'Yes')
-    Idemag = interp1(DemagLimit.tempPM,DemagLimit.Idemag,motorModel.data.tempPM);
-    switch motorModel.data.axisType
-        case 'SR'
-            iTmp = unique(Iq);
-            fTmp = interp2(Id,Iq,Fq,zeros(size(iTmp)),iTmp);
-        case 'PM'
-            iTmp = unique(Id);
-            fTmp = -interp2(Id,Iq,Fd,iTmp,zeros(size(iTmp)));
-            Idemag = -abs(Idemag);
+% interpolate all the figures
+
+
+
+out.T = Tref;
+out.n = nref;
+
+if ~isnan(id)
+    out.Id = id;
+    out.Iq = iq;
+    out.Ir = ir;
+
+    if isnan(ir) %2D maps
+        out.Fd    = interp2(Id,Iq,Fd,id,iq,'spline');
+        out.Fq    = interp2(Id,Iq,Fq,id,iq,'spline');
+        out.Fr    = interp2(Id,Iq,Fr,id,iq,'spline');
+        out.Is    = interp2(Id,Iq,Is,id,iq,'spline');
+        out.Vs    = interp2(Id,Iq,Vs,id,iq,'spline');
+        out.Vr    = interp2(Id,Iq,Vr,id,iq,'spline');
+        out.Pjs   = interp2(Id,Iq,Pjs,id,iq,'spline');
+        out.PjsDC = interp2(Id,Iq,PjsDC,id,iq,'spline');
+        out.PjsAC = out.Pjs-PjsDC;
+        out.Pfesh = interp2(Id,Iq,Pfes_h,id,iq,'spline');
+        out.Pfese = interp2(Id,Iq,Pfes_c,id,iq,'spline');
+        out.Pferh = interp2(Id,Iq,Pfer_h,id,iq,'spline');
+        out.Pfere = interp2(Id,Iq,Pfer_c,id,iq,'spline');
+        out.Ppm   = interp2(Id,Iq,Ppm,id,iq,'spline');
+        out.Pfes  = out.Pfesh+out.Pfese;
+        out.Pfer  = out.Pferh+out.Pfere;
+        out.Pfe   = out.Pfes+out.Pfer+out.Ppm;
+        out.Ife   = interp2(Id,Iq,Ife,id,iq,'spline');
+        out.Im    = id+j*iq;
+        out.Es    = interp2(Id,Iq,Es,id,iq,'spline');
+        out.dTpp  = interp2(Id,Iq,dTpp,id,iq,'spline');
+        out.Tem   = interp2(Id,Iq,Tem,id,iq,'spline');
+        out.Tm    = Tref;
+        out.PF    = interp2(Id,Iq,PF,id,iq,'spline');
+        out.Pjr   = interp2(Id,Iq,Pjr,id,iq,'spline');
+    else % 3D maps
+        out.Fd    = interp3(Id,Iq,Ir,Fd,id,iq,ir,'spline');
+        out.Fq    = interp3(Id,Iq,Ir,Fq,id,iq,ir,'spline');
+        out.Fr    = interp3(Id,Iq,Ir,Fr,id,iq,ir,'spline');
+        out.Is    = interp3(Id,Iq,Ir,Is,id,iq,ir,'spline');
+        out.Vs    = interp3(Id,Iq,Ir,Vs,id,iq,ir,'spline');
+        out.Vr    = interp3(Id,Iq,Ir,Vr,id,iq,ir,'spline');
+        out.Pjs   = interp3(Id,Iq,Ir,Pjs,id,iq,ir,'spline');
+        out.PjsDC = interp3(Id,Iq,Ir,PjsDC,id,iq,ir,'spline');
+        out.PjsAC = out.Pjs-PjsDC;
+        out.Pfesh = interp3(Id,Iq,Ir,Pfes_h,id,iq,ir,'spline');
+        out.Pfese = interp3(Id,Iq,Ir,Pfes_c,id,iq,ir,'spline');
+        out.Pferh = interp3(Id,Iq,Ir,Pfer_h,id,iq,ir,'spline');
+        out.Pfere = interp3(Id,Iq,Ir,Pfer_c,id,iq,ir,'spline');
+        out.Ppm   = 0;
+        out.Pfes  = out.Pfesh+out.Pfese;
+        out.Pfer  = out.Pferh+out.Pfere;
+        out.Pfe   = out.Pfes+out.Pfer+out.Ppm;
+        out.Ife   = interp3(Id,Iq,Ir,Ife,id,iq,ir,'spline');
+        out.Im    = id+j*iq;
+        out.Es    = interp3(Id,Iq,Ir,Es,id,iq,ir,'spline');
+        out.dTpp  = interp3(Id,Iq,Ir,dTpp,id,iq,ir,'spline');
+        out.Tem   = interp3(Id,Iq,Ir,Tem,id,iq,ir,'spline');
+        out.Tm    = Tref;
+        out.PF    = interp3(Id,Iq,Ir,PF,id,iq,ir,'spline');
+        out.Pjr   = interp3(Id,Iq,Ir,Pjr,id,iq,ir,'spline');
     end
-    FlimASC = interp1(iTmp,fTmp,Idemag);
+    out.Pm    = out.Tm.*out.n*pi/30;
+    out.Pmech = Pmech;
+    out.Ploss = out.Pjs+out.Pjr+out.Pfe+out.Pmech;
     
-    lim(abs(Fd+j*Fq)>=FlimASC) = NaN;
-end
-
-% Ploss = Ploss.*lim;
-
-% 11) Mechanical torque computation
-if Tref>=0
-    T = Tem-(Pmech)./(nref*p*pi/30);
-else
-    T = Tem+(Pmech)./(nref*p*pi/30);
-end
-
-T(isnan(T)) = Tem(isnan(T)); % avoid error for zero speed
-
-if abs(Tref)<=max(max(T))
-    % Extract (id,iq) curve @ T=cost
-    if Tref==0
-        if strcmp(axisType,'PM')
-            idIso = unique(Id(Id<0));
-            iqIso = zeros(size(idIso));
-        else
-            iqIso = unique(Iq(Iq>0));
-            idIso = zeros(size(iqIso));
-        end
-    else
-        c = contourc(unique(Id),unique(Iq),T,abs(Tref*[1 1]));
-        idIso = c(1,2:end);
-        iqIso = c(2,2:end);
-    end
-    if strcmp(Control,'Max efficiency')
-        PlossIso = interp2(Id,Iq,Ploss.*lim,idIso,iqIso);
-    elseif strcmp(Control,'MTPA')
-        PlossIso = interp2(Id,Iq,3/2*n3phase*kActiveSets*Rs.*Io_m.^2.*lim,idIso,iqIso);
-    end
-    idIso    = idIso(~isnan(PlossIso));
-    iqIso    = iqIso(~isnan(PlossIso));
-    PlossIso = PlossIso(~isnan(PlossIso));
-    [~,index] = min(PlossIso);
-    if isempty(index)
-        id = NaN;
-        iq = NaN;
-        limIso = NaN;
-    else
-        id = idIso(index);
-        iq = iqIso(index);
-        limIso = 1;
-    end
-else
-    limIso = NaN;
-end
-
-% update figure and matrices
-if ((Tref==0)&&(nref==0))
-    out.Id = 0;
-    out.Iq = 0;
-    out.Fd = +interp2(Id,Iq,Fd,out.Id,out.Iq);
-    out.Fq = +interp2(Id,Iq,Fq,out.Id,out.Iq);
-    
-    out.T      = Tref;
-    out.Tem    = 0;
-    out.Vo     = 0;
-    out.Io     = 0;
-    out.Im     = out.Id+j*out.Iq;
-    out.Iph    = 0;
-    out.Vph    = 0;
-    out.PF     = NaN;
-    out.P      = Tref*nref*pi/30;
-    out.Ploss  = 0;
-    out.Pjs    = 0;
-    out.PjDC   = 0;
-    out.PjAC   = out.Pjs-out.PjDC;
-    out.Pfe    = 0;
-    out.Pfes   = 0;
-    out.Pfer   = 0;
-    out.Pfes_h = 0;
-    out.Pfes_c = 0;
-    out.Pfer_h = 0;
-    out.Pfer_c = 0;
-    out.Ppm    = 0;
-    out.Pjr    = 0;
-    out.Pmech  = 0;
-    out.Eo     = 0;
-    out.Ife    = 0;
-    out.dTpp   = interp2(Id,Iq,dTpp,id,iq);
-    if strcmp(motorType,'IM')
-        out.slip  = 0;
-        out.Ir    = 0;
-    else
-        out.slip  = NaN;
-        out.Ir    = NaN;
-    end
-    out.Rs    = interp2(Id,Iq,Rs,id,iq);
-    out.eff   = 0;
-elseif ~isnan(limIso)
-    if Tref<0
+    if Temref<0
         if strcmp(motorType,'PM')
-            if strcmp(axisType,'SR') % invert d current for generator (PM on -q)
-                out.Id = -id;
-                out.Fd = -interp2(Id,Iq,Fd,id,iq);
-                out.Iq = +iq;
-                out.Fq = +interp2(Id,Iq,Fq,id,iq);
-            else % invert q current for generator (PM on d axis)
-                out.Id = +id;
-                out.Fd = +interp2(Id,Iq,Fd,id,iq);
-                out.Iq = -iq;
-                out.Fq = -interp2(Id,Iq,Fq,id,iq);
+            if strcmp(axisType,'SR') % invert d current for generator
+                out.Id = -out.Id;
+                out.Fd = -out.Fd;
+            else % invert q current for generator
+                out.Iq = -out.Iq;
+                out.Fq = -out.Fq;
             end
-            % IqMin = iq;
-            % FqMin = interp2(Id,Iq,Fq,id,iq);
-        else    % SyR motor: invert q current for generator
-            out.Id = +id;
-            out.Fd = +interp2(Id,Iq,Fd,id,iq);
-            out.Iq = -iq;
-            out.Fq = -interp2(Id,Iq,Fq,id,iq);
+        elseif strcmp(motorType,'EE') % invert q current for generator
+            out.Iq = -out.Iq;
+            out.Fq = -out.Fq;
+        else % SyR or IM: invert q axis current for generator
+            out.Iq = -out.Iq;
+            out.Fq = -out.Fq;
         end
-    else
-        out.Id = +id;
-        out.Fd = +interp2(Id,Iq,Fd,id,iq);
-        out.Iq = +iq;
-        out.Fq = +interp2(Id,Iq,Fq,id,iq);
     end
-    out.T      = Tref;
-    out.Tem    = interp2(Id,Iq,Tem,id,iq);
-    out.Vo     = interp2(Id,Iq,Voc_m,id,iq);
-    out.Io     = interp2(Id,Iq,Io_m,id,iq);
-    out.Im     = out.Id+j*out.Iq;
-    out.Iph    = interp2(Id,Iq,Io,id,iq);
-    out.Vph    = interp2(Id,Iq,Vof,id,iq);
-    out.PF     = interp2(Id,Iq,cosfi,id,iq);
-    out.P      = Tref*nref*pi/30;
-    out.Ploss  = interp2(Id,Iq,Ploss,id,iq);
-    out.Pjs    = interp2(Id,Iq,3/2*Rs*n3phase*kActiveSets.*Io_m.^2,id,iq);
-    out.PjDC   = interp2(Id,Iq,3/2*Rs*n3phase*kActiveSets.*Io_m.^2./(kAC*l/(lend+l)+lend/(lend+l)),id,iq);
-    out.PjAC   = out.Pjs-out.PjDC;
-    out.Pfe    = interp2(Id,Iq,Pfe,id,iq);
-    out.Pfes   = interp2(Id,Iq,Pfes,id,iq);
-    out.Pfer   = interp2(Id,Iq,Pfer,id,iq);
-    out.Pfes_h = IronLossFactor*interp2(Id,Iq,Pfes_h,id,iq);
-    out.Pfes_c = IronLossFactor*interp2(Id,Iq,Pfes_c,id,iq);
-    out.Pfer_h = IronLossFactor*interp2(Id,Iq,Pfer_h,id,iq);
-    out.Pfer_c = IronLossFactor*interp2(Id,Iq,Pfer_c,id,iq);
-    out.Ppm    = interp2(Id,Iq,Ppm,id,iq);
-    out.Pjr    = interp2(Id,Iq,Prot,id,iq);
-    out.Pmech  = Pmech;
-    out.Eo     = interp2(Id,Iq,Vind,id,iq);
-    out.Ife    = interp2(Id,Iq,Ife,id,iq);
-    out.dTpp   = interp2(Id,Iq,dTpp,id,iq);
+    
     if strcmp(motorType,'IM')
-        out.slip  = interp2(Id,Iq,Wslip./(2*pi*FreqElet),id,iq);
-        out.Ir    = interp2(Id,Iq,IM.Ir,id,iq);
+        out.slip = interp2(Id,Iq,Wslip./(2*pi*f),id,iq);
     else
-        out.slip  = NaN;
-        out.Ir    = NaN;
+        out.slip = NaN;
     end
-    out.Rs    = interp2(Id,Iq,Rs,id,iq);
+    
+    out.PjsAC = out.Pjs-out.PjsDC;
+    out.Ploss = out.Pjs+out.Pfes+out.Pfer+out.Ppm+out.Pjr;
+    out.P     = out.Tm*out.n*pi/30;
+
     if Tref>0
         out.eff = out.P/(out.P+out.Ploss);
     else
         out.eff = -out.P/(-out.P+out.Ploss);
     end
-else
-    out.T      = NaN;
-    out.Id     = NaN;
-    out.Iq     = NaN;
-    out.Fd     = NaN;
-    out.Fq     = NaN;
-    out.Tem    = NaN;
-    out.Vo     = NaN;
-    out.Io     = NaN;
-    out.Im     = NaN;
-    out.Iph    = NaN;
-    out.Vph    = NaN;
-    out.PF     = NaN;
-    out.P      = NaN;
-    out.Ploss  = NaN;
-    out.Pjs    = NaN;
-    out.PjDC   = NaN;
-    out.PjAC   = NaN;
-    out.Pfe    = NaN;
-    out.Pfes   = NaN;
-    out.Pfer   = NaN;
-    out.Pfes_h = NaN;
-    out.Pfes_c = NaN;
-    out.Pfer_h = NaN;
-    out.Pfer_c = NaN;
-    out.Ppm    = NaN;
-    out.Pjr    = NaN;
-    out.Pmech  = NaN;
-    out.Eo     = NaN;
-    out.Ife    = NaN;
-    out.slip   = NaN;
-    out.Ir     = NaN;
-    out.Rs     = NaN;
-    out.eff    = NaN;
-    out.dTpp   = NaN;
-end
 
-% ASC, UGO and demagnetization
+    switch motorType
+        case {'SR','PM'}
+            if strcmp(axisType,'SR')
+                iTmp = unique(Iq);
+                fTmp = interp2(Id,Iq,Fq,min(abs(Id(:)))*ones(size(iTmp)),iTmp);
+            else
+                iTmp = unique(Id);
+                fTmp = -interp2(Id,Iq,Fd,iTmp,zeros(size(iTmp)));
+                iTmp = -iTmp;
+            end
+            out.IHWC = interp1(fTmp,iTmp,abs(out.Fd+j*out.Fq),'linear','extrap');
+            out.F0 = interp2(Id,Iq,abs(Fd+j*Fq),0,0);
+            out.VUGO = out.F0*out.n*pi/30*p*sqrt(3);
 
-switch motorModel.data.axisType
-    case 'SR'
-        iTmp = unique(Iq);
-        fTmp = interp2(Id,Iq,Fq,min(abs(Id(:)))*ones(size(iTmp)),iTmp);
-    case 'PM'
-        iTmp = unique(Id);
-        fTmp = -interp2(Id,Iq,Fd,iTmp,zeros(size(iTmp)));
-        iTmp = -iTmp;
-end
-out.IHWC = interp1(fTmp,iTmp,abs(out.Fd+j*out.Fq),'linear','extrap');
-% out.IHWC = 0;
+            if ~isempty(DemagLimit)
+                out.Idemag = interp1(DemagLimit.tempPM,DemagLimit.Idemag,motorModel.data.tempPM);
+            else
+                out.Idemag = NaN;
+            end
 
-out.F0 = interp2(Id,Iq,abs(Fd+j*Fq),0,0);
-out.VUGO = out.F0*nref*pi/30*p*sqrt(3);
+            if out.VUGO<Vdc
+                out.UGOsafe = 1;
+            else
+                out.UGOsafe = 0;
+            end
 
-if flagASC
-    if nref==0
-        out.IASC = NaN;
-    else
-        motorModel.WaveformSetup.ACLossFlag   = 'No';
-        motorModel.WaveformSetup.IronLossFlag = 'No';
-        motorModel.WaveformSetup.EvalSpeed    = nref;
-        motorModel.WaveformSetup.CurrAmpl     = abs(out.Id+j*out.Iq);
-        motorModel.WaveformSetup.CurrAngle    = angle(out.Id+j*out.Iq)*180/pi;
-        motorModel.WaveformSetup.CurrLoad     = motorModel.WaveformSetup.CurrAmpl/motorModel.data.i0;
-        motorModel.WaveformSetup.nCycle       = 1;
-        motorModel.WaveformSetup.flagPlot     = 0;
-        [TSCout,~] = MMM_eval_shortCircuit_transient(motorModel,0,0);
-        out.IASC = max(abs(TSCout.Im));
+            if isnan(out.Idemag)
+                out.ASCsafe = NaN;
+            else
+                if out.Idemag>out.IHWC
+                    out.ASCsafe = 1;
+                else
+                    out.ASCsafe = 0;
+                end
+            end
+        case {'IM','EE'}
+            out.Idemag = NaN;
+            out.IHWC   = NaN;
+            out.F0     = NaN;
+            out.VUGO   = NaN;
+            out.UGOsafe = 1;
+            out.ASCsafe = 1;
     end
+
 else
-    out.IASC = NaN;
-end
-
-
-
-if ~isempty(DemagLimit)
-    out.Idemag = interp1(DemagLimit.tempPM,DemagLimit.Idemag,motorModel.data.tempPM);
-else
-    out.Idemag = NaN;
-end
-
-if out.VUGO<Vdc
-    out.UGOsafe = 1;
-else
-    out.UGOsafe = 0;
-end
-
-if isnan(out.Idemag)
-    out.ASCsafe = NaN;
-else
-    if out.Idemag>out.IHWC
-        out.ASCsafe = 1;
-    else
-        out.ASCsafe = 0;
-    end
-end
-
-if isnan(out.T)
+    out.Id      = NaN;
+    out.Iq      = NaN;
+    out.Ir      = NaN;
+    out.Fd      = NaN;
+    out.Fq      = NaN;
+    out.Fr      = NaN;
+    out.Is      = NaN;
+    out.Vs      = NaN;
+    out.Vr      = NaN;
+    out.Pjs     = NaN;
+    out.PjsDC   = NaN;
+    out.PjsAC   = NaN;
+    out.Pfesh   = NaN;
+    out.Pfese   = NaN;
+    out.Pferh   = NaN;
+    out.Pfere   = NaN;
+    out.Ppm     = NaN;
+    out.Pfes    = NaN;
+    out.Pfer    = NaN;
+    out.Pfe     = NaN;
+    out.Ife     = NaN;
+    out.Im      = NaN;
+    out.Es      = NaN;
+    out.dTpp    = NaN;
+    out.Tem     = NaN;
+    out.Tm      = NaN;
+    out.PF      = NaN;
+    out.Pjr     = NaN;
+    out.P       = NaN;
+    out.Pmech   = NaN;
+    out.T       = NaN;
+    out.Pm      = NaN;
+    out.eff     = NaN;
+    out.Idemag  = NaN;
+    out.IHWC    = NaN;
+    out.F0      = NaN;
+    out.VUGO    = NaN;
     out.UGOsafe = NaN;
     out.ASCsafe = NaN;
-    out.VUGO    = NaN;
+    out.Ploss   = NaN;
+    out.slip    = NaN;
 end
 
 

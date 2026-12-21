@@ -449,7 +449,7 @@ for rr=1:m
             Lfqpu(rr,cc) = 4/pi*p*g*kc(rr,cc)/(xx(rr,cc)*R)*(sum((dfQ).^2.*(sk{rr,cc}./hc{rr,cc})));
 
 
-            % radial ribs (high speed motors)
+            % radial ribs
             if strcmp(dataSet.TypeOfRotor,'Seg')
                 geo0.x0 = x0(rr,cc);
                 geo0.r = r(rr,cc);
@@ -810,8 +810,8 @@ PF = sind(gamma-delta);     % PF @ gamma (same gamma as torque)
 % PFmax = (Ld-Lq)./(Ld+Lq);   % PF @ max PF gamma
 
 % active parts mass computation
-mCu = Aslots/1e6.*(l+lend)/1e3*mat.SlotCond.kgm3*kcu;
-mPM = nan(size(xx));
+% mCu = Aslots/1e6.*(l+lend)/1e3*mat.SlotCond.kgm3*kcu;
+% mPM = nan(size(xx));
 
 if strcmp(geo.RotType,'EESM')
     Acoilf_t = Acoilf*2*2*p;

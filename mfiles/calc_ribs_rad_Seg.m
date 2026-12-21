@@ -25,8 +25,8 @@ nmax = geo.nmax;                % Velocità max (rpm) per la valutazione della s
 hc = geo.hc;
 radial_ribs_split = geo.radial_ribs_split;  % flag to define if radial ribs is single or splitted
 radial_ribs_eval  = geo.radial_ribs_eval;   % flag to select if ribs are automatically sized or not
+radRibMinSet      = geo.radial_ribs_minSet; % flag to impose a minimum radial ribs (to be used for xb Design Plane)
 
-kRdim = 3.8/6.1;  % radial ribs correction factor
 kRdim = 1;
 
 PMdimPU = geo.PMdim./geo.PMdim;
@@ -242,16 +242,30 @@ flagPosSplitSx  = nan(2,nlay);
 % split ribs o no.
 % NB: posso decidere qui se eliminare i ribs splittati se ponticello troppo
 % piccolo
-for ii=1:nlay
-    if radial_ribs_split(ii)==0
-        if pont(ii)<pont0
-            pont(ii)=0;
+if radRibMinSet
+    for ii=1:nlay
+        if radial_ribs_split(ii)==0
+            if pont(ii)<pont0
+                pont(ii)=pont0;
+            end
+        else
+            if pont(ii)<2*pont0
+                pont(ii) = 2*pont0;
+            end
         end
-    else
-        if pont(ii)<pont0
-            pont(ii)=0;
-        elseif pont(ii)<2*pont0
-            pont(ii) = 2*pont0;
+    end
+else
+    for ii=1:nlay
+        if radial_ribs_split(ii)==0
+            if pont(ii)<pont0
+                pont(ii)=0;
+            end
+        else
+            if pont(ii)<pont0
+                pont(ii)=0;
+            elseif pont(ii)<2*pont0
+                pont(ii) = 2*pont0;
+            end
         end
     end
 end

@@ -96,7 +96,7 @@ colors = get(hax,'ColorOrder');
 colors = [colors;colors;colors;colors];
 colors = [colors;colors;colors;colors];
 
-contour(map.xx,map.bb,map.T,'-','EdgeColor',colors(2,:),'LineWidth',1,'ShowText','on','DisplayName','$T$ [Nm]');
+contour(map.xx,map.bb,map.T,'-','EdgeColor',colors(2,:),'LineWidth',1,'ShowText','on','DisplayName','$T$ (Nm)');
 contour(map.xx,map.bb,map.PF,'-','EdgeColor',colors(1,:),'LineWidth',1,'ShowText','on','DisplayName','$cos \varphi$');
 contour(map.xx,map.bb,map.T,'-','EdgeColor',colors(2,:),'LineWidth',2,'ShowText','on','DisplayName',['$T=' num2str(setup.T) '$ Nm'],'LevelList',setup.T);
 contour(map.xx,map.bb,map.PF,'-','EdgeColor',colors(1,:),'LineWidth',2,'ShowText','on','DisplayName',['$cos \varphi=' num2str(setup.PF) '$'],'LevelList',setup.PF);
@@ -128,7 +128,7 @@ hleg(2) = legend('show','Location','southwest');
 set(hfig(2),'UserData',map);
 
 
-contour(map.xx,map.bb,map.T,'-','EdgeColor','k','LineWidth',1,'ShowText','on','DisplayName','$T$ [Nm]');
+contour(map.xx,map.bb,map.T,'-','EdgeColor','k','LineWidth',1,'ShowText','on','DisplayName','$T$ [(Nm)');
 contour(map.xx,map.bb,map.PF,'--','EdgeColor','k','LineWidth',1,'ShowText','on','DisplayName','$cos \varphi$');
 contour(map.xx,map.bb,map.T,'-','EdgeColor','k','LineWidth',2,'ShowText','on','DisplayName',['$T=' num2str(setup.T) '$ Nm'],'LevelList',setup.T);
 contour(map.xx,map.bb,map.PF,'--','EdgeColor','k','LineWidth',2,'ShowText','on','DisplayName',['$cos \varphi=' num2str(setup.PF) '$'],'LevelList',setup.PF);

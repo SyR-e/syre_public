@@ -23,6 +23,10 @@ if nargin()==1
     setup.figFlag = 0;
 end
 
+if ~isfield(setup,'figFlag')
+    setup.figFlag = 1;
+end
+
 if setup.figFlag
     resFolder = checkPathSyntax([motorModel.data.pathname motorModel.data.motorName '_results\MMM results\driveCycle_' datestr(now,30) '\']);
 
@@ -85,7 +89,7 @@ if setup.figFlag
     hLFe   = plot(hax(7),0,0,'-b','DisplayName','Iron');
     hLFeS  = plot(hax(7),0,0,'--b','DisplayName','Iron - Stator');
     hLFeR  = plot(hax(7),0,0,':b','DisplayName','Iron - Rotor');
-    hLFeS  = plot(hax(7),0,0,'-g','DisplayName','PM');
+    hLFeM  = plot(hax(7),0,0,'-g','DisplayName','PM');
 
 
 end
@@ -114,97 +118,102 @@ end
 
 driveCycleResults.n      = nan(size(setup.t));
 driveCycleResults.t      = nan(size(setup.t));
-driveCycleResults.T      = nan(size(setup.t));
+driveCycleResults.Tm     = nan(size(setup.t));
 driveCycleResults.Id     = nan(size(setup.t));
 driveCycleResults.Iq     = nan(size(setup.t));
 driveCycleResults.Fd     = nan(size(setup.t));
 driveCycleResults.Fq     = nan(size(setup.t));
 driveCycleResults.Tem    = nan(size(setup.t));
-driveCycleResults.Vo     = nan(size(setup.t));
-driveCycleResults.Io     = nan(size(setup.t));
+driveCycleResults.Vs     = nan(size(setup.t));
+driveCycleResults.Is     = nan(size(setup.t));
 driveCycleResults.Im     = nan(size(setup.t));
-driveCycleResults.Iph    = nan(size(setup.t));
-driveCycleResults.Vph    = nan(size(setup.t));
 driveCycleResults.PF     = nan(size(setup.t));
-driveCycleResults.P      = nan(size(setup.t));
+driveCycleResults.Pm     = nan(size(setup.t));
 driveCycleResults.Ploss  = nan(size(setup.t));
 driveCycleResults.Pjs    = nan(size(setup.t));
-driveCycleResults.PjDC   = nan(size(setup.t));
-driveCycleResults.PjAC   = nan(size(setup.t));
+driveCycleResults.PjsDC  = nan(size(setup.t));
+driveCycleResults.PjsAC  = nan(size(setup.t));
 driveCycleResults.Pfe    = nan(size(setup.t));
 driveCycleResults.Pfes   = nan(size(setup.t));
 driveCycleResults.Pfer   = nan(size(setup.t));
-driveCycleResults.Pfes_h = nan(size(setup.t));
-driveCycleResults.Pfes_c = nan(size(setup.t));
-driveCycleResults.Pfer_h = nan(size(setup.t));
-driveCycleResults.Pfer_c = nan(size(setup.t));
+driveCycleResults.Pfesh  = nan(size(setup.t));
+driveCycleResults.Pfese  = nan(size(setup.t));
+driveCycleResults.Pferh  = nan(size(setup.t));
+driveCycleResults.Pfere  = nan(size(setup.t));
 driveCycleResults.Ppm    = nan(size(setup.t));
 driveCycleResults.Pjr    = nan(size(setup.t));
 driveCycleResults.Pmech  = nan(size(setup.t));
-driveCycleResults.Eo     = nan(size(setup.t));
+driveCycleResults.Es     = nan(size(setup.t));
 driveCycleResults.Ife    = nan(size(setup.t));
 driveCycleResults.slip   = nan(size(setup.t));
 driveCycleResults.Ir     = nan(size(setup.t));
-driveCycleResults.Rs     = nan(size(setup.t));
 driveCycleResults.eff    = nan(size(setup.t));
+driveCycleResults.Vr     = nan(size(setup.t));
 
 disp('Drive cycle computation...')
 fprintf(' %06.2f%%',0)
 
 for ii=1:length(setup.t)
     tmp = calcTnPoint(motorModelFine,setup.T(ii),setup.n(ii));
-    driveCycleResults.t(ii)      = setup.t(ii);
-    driveCycleResults.n(ii)      = setup.n(ii);
-    driveCycleResults.T(ii)      = tmp.T;
-    driveCycleResults.Id(ii)     = tmp.Id;
-    driveCycleResults.Iq(ii)     = tmp.Iq;
-    driveCycleResults.Fd(ii)     = tmp.Fd;
-    driveCycleResults.Fq(ii)     = tmp.Fq;
-    driveCycleResults.Tem(ii)    = tmp.Tem;
-    driveCycleResults.Vo(ii)     = tmp.Vo;
-    driveCycleResults.Io(ii)     = tmp.Io;
-    driveCycleResults.Im(ii)     = tmp.Im;
-    driveCycleResults.Iph(ii)    = tmp.Iph;
-    driveCycleResults.Vph(ii)    = tmp.Vph;
-    driveCycleResults.PF(ii)     = tmp.PF;
-    driveCycleResults.P(ii)      = tmp.P;
-    driveCycleResults.Ploss(ii)  = tmp.Ploss;
-    driveCycleResults.Pjs(ii)    = tmp.Pjs;
-    driveCycleResults.PjDC(ii)   = tmp.PjDC;
-    driveCycleResults.PjAC(ii)   = tmp.PjAC;
-    driveCycleResults.Pfe(ii)    = tmp.Pfe;
-    driveCycleResults.Pfes(ii)   = tmp.Pfes;
-    driveCycleResults.Pfer(ii)   = tmp.Pfer;
-    driveCycleResults.Pfes_h(ii) = tmp.Pfes_h;
-    driveCycleResults.Pfes_c(ii) = tmp.Pfes_c;
-    driveCycleResults.Pfer_h(ii) = tmp.Pfer_h;
-    driveCycleResults.Pfer_c(ii) = tmp.Pfer_c;
-    driveCycleResults.Ppm(ii)    = tmp.Ppm;
-    driveCycleResults.Pjr(ii)    = tmp.Pjr;
-    driveCycleResults.Pmech(ii)  = tmp.Pmech;
-    driveCycleResults.Eo(ii)     = tmp.Eo;
-    driveCycleResults.Ife(ii)    = tmp.Ife;
-    driveCycleResults.slip(ii)   = tmp.slip;
-    driveCycleResults.Ir(ii)     = tmp.Ir;
-    driveCycleResults.Rs(ii)     = tmp.Rs;
-    driveCycleResults.eff(ii)    = tmp.eff;
+    if ii==1
+        names = fieldnames(tmp);
+    end
+    driveCycleResults.t(ii) = setup.t(ii);
+    for nn=1:length(names)
+        driveCycleResults.(names{nn})(ii) = tmp.(names{nn});
+    end
+    % driveCycleResults.t(ii)      = setup.t(ii);
+    % driveCycleResults.n(ii)      = setup.n(ii);
+    % driveCycleResults.T(ii)      = tmp.T;
+    % driveCycleResults.Id(ii)     = tmp.Id;
+    % driveCycleResults.Iq(ii)     = tmp.Iq;
+    % driveCycleResults.Fd(ii)     = tmp.Fd;
+    % driveCycleResults.Fq(ii)     = tmp.Fq;
+    % driveCycleResults.Tem(ii)    = tmp.Tem;
+    % driveCycleResults.Vo(ii)     = tmp.Vo;
+    % driveCycleResults.Io(ii)     = tmp.Io;
+    % driveCycleResults.Im(ii)     = tmp.Im;
+    % driveCycleResults.Iph(ii)    = tmp.Iph;
+    % driveCycleResults.Vph(ii)    = tmp.Vph;
+    % driveCycleResults.PF(ii)     = tmp.PF;
+    % driveCycleResults.P(ii)      = tmp.P;
+    % driveCycleResults.Ploss(ii)  = tmp.Ploss;
+    % driveCycleResults.Pjs(ii)    = tmp.Pjs;
+    % driveCycleResults.PjDC(ii)   = tmp.PjDC;
+    % driveCycleResults.PjAC(ii)   = tmp.PjAC;
+    % driveCycleResults.Pfe(ii)    = tmp.Pfe;
+    % driveCycleResults.Pfes(ii)   = tmp.Pfes;
+    % driveCycleResults.Pfer(ii)   = tmp.Pfer;
+    % driveCycleResults.Pfes_h(ii) = tmp.Pfes_h;
+    % driveCycleResults.Pfes_c(ii) = tmp.Pfes_c;
+    % driveCycleResults.Pfer_h(ii) = tmp.Pfer_h;
+    % driveCycleResults.Pfer_c(ii) = tmp.Pfer_c;
+    % driveCycleResults.Ppm(ii)    = tmp.Ppm;
+    % driveCycleResults.Pjr(ii)    = tmp.Pjr;
+    % driveCycleResults.Pmech(ii)  = tmp.Pmech;
+    % driveCycleResults.Eo(ii)     = tmp.Eo;
+    % driveCycleResults.Ife(ii)    = tmp.Ife;
+    % driveCycleResults.slip(ii)   = tmp.slip;
+    % driveCycleResults.Ir(ii)     = tmp.Ir;
+    % driveCycleResults.Rs(ii)     = tmp.Rs;
+    % driveCycleResults.eff(ii)    = tmp.eff;
 
     if (setup.figFlag)
-        set(hT,'XData',driveCycleResults.t,'YData',driveCycleResults.T);
+        set(hT,'XData',driveCycleResults.t,'YData',driveCycleResults.Tm);
         set(hn,'xData',driveCycleResults.t,'YData',driveCycleResults.n);
-        set(hP,'xData',driveCycleResults.t,'YData',driveCycleResults.P);
+        set(hP,'xData',driveCycleResults.t,'YData',driveCycleResults.Pm);
         set(hL,'xData',driveCycleResults.t,'YData',driveCycleResults.Ploss);
-        set(hI,'xData',driveCycleResults.t,'YData',abs(driveCycleResults.Iph));
-        set(hV,'xData',driveCycleResults.t,'YData',abs(driveCycleResults.Vph));
+        set(hI,'xData',driveCycleResults.t,'YData',abs(driveCycleResults.Is));
+        set(hV,'xData',driveCycleResults.t,'YData',abs(driveCycleResults.Vs));
         set(hF,'xData',driveCycleResults.t,'YData',abs(driveCycleResults.Fd+j*driveCycleResults.Fq));
         set(hLtot,'XData',driveCycleResults.t,'YData',driveCycleResults.Ploss);
         set(hLCu,'XData',driveCycleResults.t,'YData',driveCycleResults.Pjs);
-        set(hLCuDC,'XData',driveCycleResults.t,'YData',driveCycleResults.PjDC);
-        set(hLCuAC,'XData',driveCycleResults.t,'YData',driveCycleResults.PjAC);
+        set(hLCuDC,'XData',driveCycleResults.t,'YData',driveCycleResults.PjsDC);
+        set(hLCuAC,'XData',driveCycleResults.t,'YData',driveCycleResults.PjsAC);
         set(hLFe,'XData',driveCycleResults.t,'YData',driveCycleResults.Pfe);
         set(hLFeS,'XData',driveCycleResults.t,'YData',driveCycleResults.Pfes);
         set(hLFeR,'XData',driveCycleResults.t,'YData',driveCycleResults.Pfer);
-        set(hLFeS,'XData',driveCycleResults.t,'YData',driveCycleResults.Ppm);
+        set(hLFeM,'XData',driveCycleResults.t,'YData',driveCycleResults.Ppm);
         drawnow()
     end
 
@@ -215,6 +224,50 @@ end
 
 disp(' ')
 disp('Drive cycle computed!')
+
+% Energy computation
+Pmot  = driveCycleResults.Pm;
+Ploss = driveCycleResults.Ploss;
+Pjs   = driveCycleResults.Pjs;
+PjDC  = driveCycleResults.PjsDC;
+PjAC  = driveCycleResults.PjsAC;
+Pfe   = driveCycleResults.Pfe;
+Pjr   = driveCycleResults.Pjr;
+Pfes  = driveCycleResults.Pfes;
+Pfer  = driveCycleResults.Pfer;
+Ppm   = driveCycleResults.Ppm;
+Pmech = driveCycleResults.Pmech;
+Pelt  = Pmot+Ploss;
+
+dt = diff(driveCycleResults.t);
+dt = [0 dt];
+
+Wm    = cumsum(Pmot.* dt/60/60); % Wh
+Wloss = cumsum(Ploss.* dt/60/60); % Wh
+Wjs   = cumsum(Pjs.* dt/60/60); % Wh
+WjDC  = cumsum(PjDC.* dt/60/60); % Wh
+WjAC  = cumsum(PjAC.* dt/60/60); % Wh
+Wjr   = cumsum(Pjr.*dt/60/60); % Wh
+Wfe   = cumsum(Pfe.* dt/60/60); % Wh
+Wfes  = cumsum(Pfes.* dt/60/60); % Wh
+Wfer  = cumsum(Pfer.* dt/60/60); % Wh
+Wpm   = cumsum(Ppm.* dt/60/60); % Wh
+Wmech = cumsum(Pmech.* dt/60/60); % Wh
+Welt  = cumsum(Pelt.*dt/60/60); %Wh
+
+driveCycleResults.Wm     = Wm;
+driveCycleResults.Wloss  = Wloss;
+driveCycleResults.Wjs    = Wjs;
+driveCycleResults.WjsDC  = WjDC;
+driveCycleResults.WjsAC  = WjAC;
+driveCycleResults.Wfe    = Wfe;
+driveCycleResults.Wfes   = Wfes;
+driveCycleResults.Wfer   = Wfer;
+driveCycleResults.Wjr    = Wjr;
+driveCycleResults.Wpm    = Wpm;
+driveCycleResults.Wmech  = Wmech;
+driveCycleResults.Welt   = Welt;
+
 
 if setup.figFlag  
     mkdir(resFolder)

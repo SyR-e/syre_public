@@ -63,10 +63,8 @@ end
 
 if strcmp(dataSet.TypeOfRotor,'IM')
     set(app.syrmDesignPushButt,'Enable','off')
-    %set(app.FEAfixPushButt,'Enable','off')
 else
     set(app.syrmDesignPushButt,'Enable','on')
-    %set(app.FEAfixPushButt,'Enable','on')
 end
 
 f = dataSet.syrmDesignFlag;
@@ -185,6 +183,7 @@ if strcmp(dataSet.TypeOfRotor,'SPM')
     set(app.RotorFilletTan2EditField,'Enable','off','Value',mat2str(dataSet.RotorFilletTan2));
     set(app.RotorFilletRadInEditField,'Enable','off','Value',mat2str(dataSet.RotorFilletIn));
     set(app.RotorFilletRadOutEditField,'Enable','off','Value',mat2str(dataSet.RotorFilletOut));
+    set(app.SetminribsCheckBox,'Enable','off','Value',dataSet.RadRibMinSet);
 elseif strcmp(dataSet.TypeOfRotor,'SPM-Halbach')
     set(app.NumberOfLayersEdit,'Enable','off','Value',num2str(dataSet.NumOfLayers));
     set(app.AlphapuEdit,'Enable','off','Value',mat2str(dataSet.ALPHApu));
@@ -204,6 +203,7 @@ elseif strcmp(dataSet.TypeOfRotor,'SPM-Halbach')
     set(app.RotorFilletTan2EditField,'Enable','off','Value',mat2str(dataSet.RotorFilletTan2));
     set(app.RotorFilletRadInEditField,'Enable','off','Value',mat2str(dataSet.RotorFilletIn));
     set(app.RotorFilletRadOutEditField,'Enable','off','Value',mat2str(dataSet.RotorFilletOut));
+    set(app.SetminribsCheckBox,'Enable','off','Value',dataSet.RadRibMinSet);
 elseif strcmp(dataSet.TypeOfRotor,'Vtype')
     set(app.NumberOfLayersEdit,'Enable','on','Value',num2str(dataSet.NumOfLayers));
     set(app.AlphapuEdit,'Enable','on','Value',mat2str(dataSet.ALPHApu));
@@ -230,6 +230,7 @@ elseif strcmp(dataSet.TypeOfRotor,'Vtype')
     set(app.RadialRibsAngleEditField,'Enable','off','Value',mat2str(dataSet.pontRangEdit));
     set(app.RotorFilletRadInEditField,'Enable','on','Value',mat2str(dataSet.RotorFilletIn));
     set(app.RotorFilletRadOutEditField,'Enable','on','Value',mat2str(dataSet.RotorFilletOut));
+    set(app.SetminribsCheckBox,'Enable','off','Value',dataSet.RadRibMinSet);
 elseif strcmp(dataSet.TypeOfRotor,'Spoke-type')
     set(app.NumberOfLayersEdit,'Enable','off','Value',num2str(dataSet.NumOfLayers));
     set(app.AlphapuEdit,'Enable','off','Value',mat2str(dataSet.ALPHApu));
@@ -246,6 +247,7 @@ elseif strcmp(dataSet.TypeOfRotor,'Spoke-type')
     set(app.RadRibEdit,'Enable','on','Value',mat2str(dataSet.RadRibEdit));
     set(app.SplitRibsEditField,'Enable','off','Value','0');
     set(app.RadRibCheck,'Enable','on','Value',dataSet.RadRibCheck);
+    set(app.SetminribsCheckBox,'Enable','off','Value',dataSet.RadRibMinSet);
 elseif (strcmp(dataSet.TypeOfRotor,'IM')||strcmp(dataSet.TypeOfRotor,'EESM')||strcmp(dataSet.TypeOfRotor,'Hybrid'))
     set(app.NumberOfLayersEdit,'Enable','off','Value',num2str(dataSet.NumOfLayers));
     set(app.AlphapuEdit,'Enable','off','Value',mat2str(dataSet.ALPHApu));
@@ -262,6 +264,7 @@ elseif (strcmp(dataSet.TypeOfRotor,'IM')||strcmp(dataSet.TypeOfRotor,'EESM')||st
     set(app.RadRibEdit,'Enable','off','Value',mat2str(dataSet.RadRibEdit));
     set(app.SplitRibsEditField,'Enable','off','Value','0');
     set(app.RadRibCheck,'Enable','off','Value',dataSet.RadRibCheck);
+    set(app.SetminribsCheckBox,'Enable','off','Value',dataSet.RadRibMinSet);
 else
     set(app.NumberOfLayersEdit,'Enable','on','Value',num2str(dataSet.NumOfLayers));
     set(app.AlphapuEdit,'Enable','on','Value',mat2str(dataSet.ALPHApu));
@@ -301,7 +304,7 @@ else
         set(app.RotorFilletRadInEditField,'Enable','off','Value',mat2str(dataSet.RotorFilletIn));
         set(app.RotorFilletRadOutEditField,'Enable','off','Value',mat2str(dataSet.RotorFilletOut));
     end
-
+    set(app.SetminribsCheckBox,'Enable','on','Value',dataSet.RadRibMinSet);
 
     if any(dataSet.RadRibSplit)
         set(app.RadialRibsAngleEditField,'Enable','on','Value',mat2str(dataSet.pontRangEdit));
